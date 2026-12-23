@@ -20,6 +20,8 @@ export default function AdminLayout({
   useEffect(() => {
     if (!isLoading && !isAuthenticated && !isLoginPage) {
       router.push('/admin/login');
+    } else if (!isLoading && isAuthenticated && isLoginPage) {
+      router.push('/admin');
     }
   }, [isAuthenticated, isLoading, isLoginPage, router]);
 

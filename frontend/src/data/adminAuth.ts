@@ -1,3 +1,14 @@
+import {
+  authApi,
+  ApiError,
+  AUTH_TOKEN_KEY,
+  AUTH_STORAGE_KEY,
+  AUTH_USER_KEY,
+  AUTH_CHANGE_EVENT,
+} from '@/lib/api';
+
+export { AUTH_TOKEN_KEY, AUTH_STORAGE_KEY, AUTH_USER_KEY, AUTH_CHANGE_EVENT };
+
 export interface AdminUser {
   id?: string;
   name: string;
@@ -8,80 +19,55 @@ export interface AdminUser {
 
 export interface AdminAccountCredential {
   email: string;
-  passwordHashOrPlain: string;
+  passwordHashOrPlain?: string;
   user: AdminUser;
 }
 
-export const AUTH_STORAGE_KEY = 'loistiq_admin_auth';
-export const AUTH_USER_KEY = 'loistiq_admin_user';
-export const AUTH_CHANGE_EVENT = 'loistiq_admin_auth_change';
+export const DEFAULT_AVATAR =
+  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200';
 
-export const DEFAULT_ADMIN_USER: AdminUser = {
-  id: 'admin-01',
-  name: 'Nguyễn Hữu Trường',
-  email: 'nguyenhuutruong6666@gmail.com',
-  role: 'Super Administrator',
-  avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
-};
+// Không lưu mật khẩu cứng ở client — danh sách tài khoản thực được lấy từ API /api/dashboard/stats
+export const ADMIN_ACCOUNTS: AdminAccountCredential[] = [];
 
-//Danh sách tài khoản Quản trị viên được cấp quyền truy cập hệ thống LOISTIQ
-export const ADMIN_ACCOUNTS: AdminAccountCredential[] = [
-  {
-    email: 'nguyenhuutruong6666@gmail.com',
-    passwordHashOrPlain: '123456',
-    user: {
-      id: 'admin-01',
-      name: 'Nguyễn Hữu Trường',
-      email: 'nguyenhuutruong6666@gmail.com',
-      role: 'Super Administrator',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
-    },
-  },
-  {
-    email: 'admin@loistiq.com',
-    passwordHashOrPlain: 'admin123',
-    user: {
-      id: 'admin-02',
-      name: 'Giám Đốc Quản Trị LOISTIQ',
-      email: 'admin@loistiq.com',
-      role: 'Super Administrator',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200',
-    },
-  },
-];
-
-//Xác thực thông tin đăng nhập Quản trị viên
+// Xác thực thông tin đăng nhập Quản trị viên qua Backend API (POST /api/auth/login)
 export async function authenticateAdmin(
   email: string,
   pass: string
-): Promise<{ success: boolean; user?: AdminUser; message?: string }> {
-  // Giả lập độ trễ xác thực an toàn
-  await new Promise((resolve) => setTimeout(resolve, 500));
-
-  const cleanEmail = email.trim().toLowerCase();
-  const cleanPass = pass.trim();
-
-  const foundAccount = ADMIN_ACCOUNTS.find(
-    (acc) => acc.email.toLowerCase() === cleanEmail && acc.passwordHashOrPlain === cleanPass
-  );
-
-  if (foundAccount) {
+): Promise<{ success: boolean; user?: AdminUser; token?: string; message?: string }> {
+  try {
+    const res = await authApi.login(email.trim(), pass.trim());
+    const user: AdminUser = {
+      id: res.data.user.id,
+      name: res.data.user.name,
+      email: res.data.user.email,
+      role: res.data.user.role,
+      avatar: res.data.user.avatar || DEFAULT_AVATAR,
+    };
     return {
       success: true,
-      user: foundAccount.user,
+      user,
+      token: res.data.token,
+      message: res.message,
+    };
+  } catch (err) {
+    const message =
+      err instanceof ApiError
+        ? err.message
+        : 'Email hoặc mật khẩu quản trị không chính xác. Vui lòng kiểm tra lại!';
+    return {
+      success: false,
+      message,
     };
   }
-
-  return {
-    success: false,
-    message: 'Email hoặc mật khẩu quản trị không chính xác. Vui lòng kiểm tra lại!',
-  };
 }
 
-//Lưu phiên đăng nhập vào LocalStorage
-export function persistAdminAuth(user: AdminUser): void {
+// Lưu phiên đăng nhập (JWT Token + User) vào LocalStorage
+export function persistAdminAuth(user: AdminUser, token?: string): void {
   try {
     if (typeof window !== 'undefined') {
+      if (token) {
+        localStorage.setItem(AUTH_TOKEN_KEY, token);
+      }
       localStorage.setItem(AUTH_STORAGE_KEY, 'true');
       localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
       window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
@@ -91,10 +77,11 @@ export function persistAdminAuth(user: AdminUser): void {
   }
 }
 
-//Xóa phiên đăng nhập khỏi LocalStorage
+// Xóa phiên đăng nhập khỏi LocalStorage
 export function removeAdminAuth(): void {
   try {
     if (typeof window !== 'undefined') {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
       localStorage.removeItem(AUTH_STORAGE_KEY);
       localStorage.removeItem(AUTH_USER_KEY);
       window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
@@ -104,10 +91,14 @@ export function removeAdminAuth(): void {
   }
 }
 
-//Lấy trạng thái đăng nhập từ LocalStorage
+// Lấy trạng thái đăng nhập từ LocalStorage (yêu cầu có cả flag và JWT token)
 export function getAdminAuthSnapshot(): boolean {
   try {
-    return typeof window !== 'undefined' && localStorage.getItem(AUTH_STORAGE_KEY) === 'true';
+    return (
+      typeof window !== 'undefined' &&
+      localStorage.getItem(AUTH_STORAGE_KEY) === 'true' &&
+      Boolean(localStorage.getItem(AUTH_TOKEN_KEY))
+    );
   } catch {
     return false;
   }
@@ -116,12 +107,11 @@ export function getAdminAuthSnapshot(): boolean {
 let cachedUserRaw: string | null = null;
 let cachedUser: AdminUser | null = null;
 
-//Lấy thông tin người dùng quản trị hiện tại (được cache reference tránh infinite loop)
+// Lấy thông tin người dùng quản trị hiện tại (được cache reference tránh infinite loop)
 export function getAdminUserSnapshot(): AdminUser | null {
   try {
     if (typeof window === 'undefined') return null;
-    const isAuth = localStorage.getItem(AUTH_STORAGE_KEY) === 'true';
-    if (!isAuth) {
+    if (!getAdminAuthSnapshot()) {
       cachedUserRaw = null;
       cachedUser = null;
       return null;
@@ -133,15 +123,15 @@ export function getAdminUserSnapshot(): AdminUser | null {
         try {
           cachedUser = JSON.parse(rawUser) as AdminUser;
         } catch {
-          cachedUser = DEFAULT_ADMIN_USER;
+          cachedUser = null;
         }
       } else {
-        cachedUser = DEFAULT_ADMIN_USER;
+        cachedUser = null;
       }
     }
-    return cachedUser ?? DEFAULT_ADMIN_USER;
+    return cachedUser;
   } catch {
-    return DEFAULT_ADMIN_USER;
+    return null;
   }
 }
 
@@ -153,7 +143,7 @@ export function getServerAuthSnapshot(): boolean {
   return false;
 }
 
-//Đăng ký theo dõi sự thay đổi trạng thái Auth giữa các tabs/windows
+// Đăng ký theo dõi sự thay đổi trạng thái Auth giữa các tabs/windows
 export function subscribeAdminAuth(callback: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
   window.addEventListener('storage', callback);

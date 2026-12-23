@@ -35,11 +35,14 @@ const createLead = asyncHandler(async (req, res) => {
 const getLeads = asyncHandler(async (req, res) => {
   const { status, search, page = 1, limit = 20 } = req.query;
 
+  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+  const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
+
   const result = await LeadModel.findAll({
     status,
     search,
-    page: parseInt(page, 10),
-    limit: parseInt(limit, 10),
+    page: parsedPage,
+    limit: parsedLimit,
   });
 
   return successResponse(res, result, 'Lấy danh sách khách hàng VIP thành công.');

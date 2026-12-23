@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -25,11 +25,33 @@ import {
 import { useAdminAuth } from '@/context/AdminAuthContext';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import { ADMIN_NAV_ITEMS } from '@/data/adminNavigation';
+import { dashboardApi } from '@/lib/api';
 
 export default function AdminSidebar() {
   const pathname = usePathname();
-  const { user, logout } = useAdminAuth();
+  const { user, logout, isAuthenticated } = useAdminAuth();
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
+  const [counts, setCounts] = useState<{ properties?: number; newLeads?: number }>({});
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let cancelled = false;
+    dashboardApi
+      .getStats()
+      .then((stats) => {
+        if (cancelled) return;
+        setCounts({
+          properties: stats.kpi.totalProperties,
+          newLeads: stats.kpi.newLeads,
+        });
+      })
+      .catch(() => {
+        // Bỏ qua lỗi mạng nhẹ ở sidebar badge
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, pathname]);
 
   return (
     <>
@@ -70,6 +92,15 @@ export default function AdminSidebar() {
                     : pathname.startsWith(item.href);
                   const Icon = item.icon;
 
+                  const dynamicBadge =
+                    item.href === '/admin/properties' && counts.properties !== undefined
+                      ? String(counts.properties)
+                      : item.href === '/admin/contacts' && counts.newLeads !== undefined
+                      ? counts.newLeads > 0
+                        ? String(counts.newLeads)
+                        : undefined
+                      : item.badge;
+
                   return (
                     <SidebarMenuItem key={item.href}>
                       <SidebarMenuButton asChild isActive={isActive} size="default">
@@ -80,7 +111,7 @@ export default function AdminSidebar() {
                           </span>
                         </Link>
                       </SidebarMenuButton>
-                      {item.badge && (
+                      {dynamicBadge && (
                         <SidebarMenuBadge
                           className={
                             isActive
@@ -88,7 +119,7 @@ export default function AdminSidebar() {
                               : 'bg-[#f4f4f5] text-[#71717a] border border-black/5 font-medium'
                           }
                         >
-                          {item.badge}
+                          {dynamicBadge}
                         </SidebarMenuBadge>
                       )}
                     </SidebarMenuItem>

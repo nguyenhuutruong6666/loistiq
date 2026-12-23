@@ -1,37 +1,41 @@
 const Joi = require('joi');
 
 const propertySchema = Joi.object({
-  title: Joi.string().required().messages({
+  slug: Joi.string().trim().allow('', null),
+  title: Joi.string().trim().required().messages({
     'any.required': 'Tên bất động sản là bắt buộc.',
+    'string.empty': 'Tên bất động sản không được để trống.',
   }),
-  subtitle: Joi.string().allow('').default(''),
-  category: Joi.string().required().messages({
+  subtitle: Joi.string().allow('', null).default(''),
+  category: Joi.string().trim().required().messages({
     'any.required': 'Danh mục là bắt buộc.',
   }),
-  price: Joi.string().required().messages({
+  price: Joi.string().trim().required().messages({
     'any.required': 'Mức giá hiển thị là bắt buộc.',
   }),
-  rawPrice: Joi.number().required().messages({
+  rawPrice: Joi.number().min(0).required().messages({
     'any.required': 'Mức giá dạng số là bắt buộc.',
   }),
-  location: Joi.string().required().messages({
+  location: Joi.string().trim().required().messages({
     'any.required': 'Khu vực vị trí là bắt buộc.',
   }),
-  address: Joi.string().required().messages({
+  address: Joi.string().trim().required().messages({
     'any.required': 'Địa chỉ chi tiết là bắt buộc.',
   }),
-  city: Joi.string().required().messages({
+  city: Joi.string().trim().required().messages({
     'any.required': 'Thành phố là bắt buộc.',
   }),
-  status: Joi.string().valid('Đang mở bán', 'Độc quyền', 'Sắp ra mắt', 'Đã bàn giao').default('Đang mở bán'),
-  heroImage: Joi.string().uri().required().messages({
-    'string.uri': 'Ảnh đại diện phải là đường dẫn URL hợp lệ.',
+  status: Joi.string()
+    .valid('Đang mở bán', 'Độc quyền', 'Sắp ra mắt', 'Đã bàn giao')
+    .default('Đang mở bán'),
+  heroImage: Joi.string().trim().required().messages({
     'any.required': 'Ảnh đại diện là bắt buộc.',
+    'string.empty': 'Ảnh đại diện không được để trống.',
   }),
   galleryImages: Joi.array().items(Joi.string()).default([]),
   sketchfabModelUrl: Joi.string().allow('', null),
   virtualTour360Url: Joi.string().allow('', null),
-  area: Joi.string().required().messages({
+  area: Joi.string().trim().required().messages({
     'any.required': 'Diện tích là bắt buộc.',
   }),
   bedrooms: Joi.number().integer().min(0).default(0),
@@ -45,9 +49,20 @@ const propertySchema = Joi.object({
   floorPlans: Joi.array().items(Joi.object()).default([]),
   architect: Joi.object().default({}),
   featuredInCarousel: Joi.boolean().default(false),
-  bentoSize: Joi.string().valid('large', 'small', 'wide', null).allow(null),
+  bentoSize: Joi.string().valid('large', 'small', 'wide', '', null).allow(null),
+});
+
+const updatePropertyStatusSchema = Joi.object({
+  status: Joi.string()
+    .valid('Đang mở bán', 'Độc quyền', 'Sắp ra mắt', 'Đã bàn giao')
+    .required()
+    .messages({
+      'any.only': 'Trạng thái bất động sản không hợp lệ.',
+      'any.required': 'Trạng thái là bắt buộc.',
+    }),
 });
 
 module.exports = {
   propertySchema,
+  updatePropertyStatusSchema,
 };

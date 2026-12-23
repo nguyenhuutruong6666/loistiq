@@ -11,10 +11,20 @@ const { notFoundHandler, errorHandler } = require('./src/middleware/error.middle
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Cấu hình Middleware cơ bản
+// Cấu hình Middleware cơ bản (hỗ trợ nhiều origin trong CLIENT_URL cách nhau bởi dấu phẩy)
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:3000')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:3000',
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} không được phép bởi chính sách CORS.`));
+    },
     credentials: true,
   })
 );

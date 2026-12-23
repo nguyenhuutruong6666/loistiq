@@ -6,19 +6,57 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { CAROUSEL_GALLERY_ITEMS } from '@/data/properties';
+import { propertyApi } from '@/lib/api';
 import { Sparkles, ArrowRight, Eye } from 'lucide-react';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
 }
 
-const TOTAL = CAROUSEL_GALLERY_ITEMS.length;
-const ANGLE_STEP = 360 / TOTAL; // Góc quay tương ứng mỗi thẻ trong vòng xoay (36 độ)
+interface CarouselItem {
+  id: string;
+  slug?: string;
+  src: string;
+  label: string;
+  category: string;
+  price: string;
+}
 
 const Carousel3DGallery: React.FC = () => {
   const rootRef = useRef<HTMLDivElement>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
   const tweenRef = useRef<gsap.core.Tween | null>(null);
+
+  const [items, setItems] = useState<CarouselItem[]>(CAROUSEL_GALLERY_ITEMS);
+
+  useEffect(() => {
+    let cancelled = false;
+    propertyApi
+      .getAll({ limit: 20 })
+      .then((res) => {
+        if (cancelled || res.items.length === 0) return;
+        const featured = res.items.filter((p) => p.featuredInCarousel);
+        const source = featured.length >= 6 ? featured.slice(0, 10) : res.items.slice(0, 10);
+        setItems(
+          source.map((p) => ({
+            id: p.id,
+            slug: p.slug,
+            src: p.heroImage,
+            label: p.title,
+            category: p.category,
+            price: p.price,
+          }))
+        );
+      })
+      .catch(() => {
+        // Giữ fallback nếu backend chưa khởi chạy
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const angleStep = 360 / Math.max(1, items.length);
 
   // Bán kính xoay 3D động theo kích thước màn hình
   const [radius, setRadius] = useState<number>(420);
@@ -133,15 +171,15 @@ const Carousel3DGallery: React.FC = () => {
       {/* Vòng xoay không gian hình trụ 3D */}
       <div className="p3d2-scene">
         <div className="p3d2-carousel" ref={carouselRef}>
-          {CAROUSEL_GALLERY_ITEMS.map((item, i) => (
+          {items.map((item, i) => (
             <div
               key={item.id + i}
               className="p3d2-card group"
               style={{
-                transform: `rotateY(${ANGLE_STEP * i}deg) translateZ(${radius}px)`,
+                transform: `rotateY(${angleStep * i}deg) translateZ(${radius}px)`,
               }}
             >
-              <Link href={`/properties/${item.id}`} className="block w-full h-full">
+              <Link href={`/properties/${item.slug || item.id}`} className="block w-full h-full">
                 <div className="p3d2-card-inner">
                   {/* Số thứ tự thẻ */}
                   <span className="p3d2-card-num">{String(i + 1).padStart(2, '0')}</span>

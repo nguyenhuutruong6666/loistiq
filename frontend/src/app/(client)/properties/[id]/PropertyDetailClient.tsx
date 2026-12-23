@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useToast } from '@/context/ToastContext';
+import { leadApi, ApiError } from '@/lib/api';
 
 interface PropertyDetailClientProps {
   property: Property;
@@ -41,6 +42,7 @@ export default function PropertyDetailClient({ property }: PropertyDetailClientP
 
   // Trạng thái của Form đặt lịch tư vấn
   const [formSubmitted, setFormSubmitted] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [formData, setFormData] = useState({
     fullName: '',
     phone: '',
@@ -49,14 +51,47 @@ export default function PropertyDetailClient({ property }: PropertyDetailClientP
     notes: '',
   });
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFormSubmitted(true);
-    showToast({
-      type: 'success',
-      title: 'Đăng ký tham quan thành công!',
-      description: `Quản gia cá nhân của LOISTIQ sẽ liên hệ tới số ${formData.phone} trong vòng 15 phút.`,
-    });
+    setIsSubmitting(true);
+    try {
+      const combinedNotes = [
+        formData.preferredDate ? `Ngày dự kiến xem nhà: ${formData.preferredDate}` : '',
+        formData.notes.trim(),
+      ]
+        .filter(Boolean)
+        .join(' | ');
+
+      const res = await leadApi.create({
+        name: formData.fullName.trim(),
+        phone: formData.phone.trim(),
+        email: formData.email.trim(),
+        categoryInterest: property.category,
+        budget: property.price,
+        propertyTitle: property.title,
+        message: combinedNotes,
+      });
+
+      setFormSubmitted(true);
+      showToast({
+        type: 'success',
+        title: 'Đăng ký tham quan thành công!',
+        description:
+          res.message ||
+          `Quản gia cá nhân của LOISTIQ sẽ liên hệ tới số ${formData.phone} trong vòng 15 phút.`,
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Đặt lịch không thành công',
+        description:
+          err instanceof ApiError
+            ? err.message
+            : 'Không thể gửi đăng ký. Vui lòng thử lại sau.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -451,10 +486,11 @@ export default function PropertyDetailClient({ property }: PropertyDetailClientP
 
                 <div>
                   <label className="block text-[#333333] font-medium mb-1">
-                    Email
+                    Email *
                   </label>
                   <input
                     type="email"
+                    required
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="example@vip.com"
@@ -489,10 +525,11 @@ export default function PropertyDetailClient({ property }: PropertyDetailClientP
 
                 <button
                   type="submit"
-                  className="w-full bg-[#121212] text-white py-3.5 rounded-xl font-semibold text-xs sm:text-sm hover:bg-[#8c5a1e] transition-colors flex items-center justify-center gap-2 shadow-lg"
+                  disabled={isSubmitting}
+                  className="w-full bg-[#121212] text-white py-3.5 rounded-xl font-semibold text-xs sm:text-sm hover:bg-[#8c5a1e] transition-colors flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-50"
                 >
                   <CalendarCheck className="w-4 h-4 text-[#d4a366]" />
-                  <span>Xác Nhận Đặt Lịch Xem Nhà</span>
+                  <span>{isSubmitting ? 'Đang gửi đăng ký...' : 'Xác Nhận Đặt Lịch Xem Nhà'}</span>
                 </button>
 
                 <p className="text-[10px] text-[#7a7a7a] text-center">

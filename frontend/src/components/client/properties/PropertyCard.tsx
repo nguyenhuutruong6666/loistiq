@@ -71,7 +71,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
           </div>
 
           <Link
-            href={`/properties/${property.id}`}
+            href={`/properties/${property.slug || property.id}`}
             className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#121212] text-white flex items-center justify-center group-hover:bg-[#b8864a] group-hover:scale-110 transition-all duration-300 shrink-0"
             aria-label={`Xem chi tiết ${property.title}`}
           >

@@ -1,18 +1,57 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { PROPERTIES } from '@/data/properties';
-import { Rotate3d, Sparkles, ArrowUpRight, Compass, Eye, ShieldCheck, Layers, Maximize2 } from 'lucide-react';
+import { propertyApi } from '@/lib/api';
+import { Property } from '@/types/property';
+import {
+  Rotate3d,
+  Sparkles,
+  ArrowUpRight,
+  Compass,
+  Eye,
+  ShieldCheck,
+  Layers,
+  Maximize2,
+} from 'lucide-react';
 import Carousel3DGallery from '@/components/client/home/Carousel3DGallery';
 
-const propertiesWith3D = PROPERTIES.filter((p) => p.sketchfabModelUrl);
+const fallback3D = PROPERTIES.filter((p) => p.sketchfabModelUrl);
 
 export default function Experience3DClient() {
-  const [activePropertyId, setActivePropertyId] = useState(propertiesWith3D[0]?.id || 'loistiq-grand-ocean-villa');
+  const [propertiesWith3D, setPropertiesWith3D] = useState<Property[]>(fallback3D);
+  const [activePropertyId, setActivePropertyId] = useState<string>(
+    fallback3D[0]?.id || ''
+  );
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const selectedProperty = propertiesWith3D.find((p) => p.id === activePropertyId) || propertiesWith3D[0];
+  useEffect(() => {
+    let cancelled = false;
+    propertyApi
+      .getAll({ limit: 50 })
+      .then((res) => {
+        if (cancelled) return;
+        const with3d = res.items.filter((p) => Boolean(p.sketchfabModelUrl));
+        if (with3d.length > 0) {
+          setPropertiesWith3D(with3d);
+          setActivePropertyId(with3d[0].id);
+        }
+      })
+      .catch(() => {
+        // Giữ fallback nếu backend chưa sẵn sàng
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selectedProperty =
+    propertiesWith3D.find((p) => p.id === activePropertyId) || propertiesWith3D[0];
+
+  if (!selectedProperty) {
+    return null;
+  }
 
   return (
     <div className="space-y-12 sm:space-y-16">
@@ -32,13 +71,12 @@ export default function Experience3DClient() {
             </p>
           </div>
 
-          {/* Danh sách nút chọn dinh thự */}
           <div className="flex flex-wrap items-center gap-2">
             {propertiesWith3D.map((prop) => (
               <button
                 key={prop.id}
                 onClick={() => setActivePropertyId(prop.id)}
-                className={`px-3.5 sm:px-4 py-2 rounded-full text-xs font-medium transition-all ${
+                className={`px-3.5 sm:px-4 py-2 rounded-full text-xs font-medium transition-all cursor-pointer ${
                   activePropertyId === prop.id
                     ? 'bg-[#121212] text-white shadow-md'
                     : 'bg-[#FAF7F2] text-[#5c5c5c] hover:text-[#121212] hover:bg-[#EFECE5] border border-black/5'
@@ -56,15 +94,17 @@ export default function Experience3DClient() {
             isFullscreen ? 'aspect-video lg:aspect-21/9' : 'aspect-4/3 sm:aspect-video lg:aspect-21/10'
           }`}
         >
-          {/* Gợi ý tương tác */}
           <div className="absolute top-3 right-3 sm:top-5 sm:right-5 z-20 flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-white/90 backdrop-blur-md border border-[#b8864a]/30 shadow-md text-[10px] sm:text-xs font-semibold text-[#121212] pointer-events-none">
-            <Rotate3d className="w-3.5 h-3.5 text-[#b8864a] animate-spin" style={{ animationDuration: '6s' }} />
+            <Rotate3d
+              className="w-3.5 h-3.5 text-[#b8864a] animate-spin"
+              style={{ animationDuration: '6s' }}
+            />
             <span>Kéo chuột / vuốt để xoay 360°</span>
           </div>
 
           <button
             onClick={() => setIsFullscreen(!isFullscreen)}
-            className="absolute bottom-3 right-3 sm:bottom-5 sm:right-5 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/75 hover:bg-black text-white text-[10px] sm:text-xs font-medium backdrop-blur-md shadow-md transition-colors"
+            className="absolute bottom-3 right-3 sm:bottom-5 sm:right-5 z-20 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/75 hover:bg-black text-white text-[10px] sm:text-xs font-medium backdrop-blur-md shadow-md transition-colors cursor-pointer"
           >
             <Maximize2 className="w-3.5 h-3.5" />
             <span>{isFullscreen ? 'Thu gọn góc nhìn' : 'Mở rộng góc nhìn'}</span>
@@ -100,7 +140,7 @@ export default function Experience3DClient() {
           </div>
 
           <Link
-            href={`/properties/${selectedProperty.id}`}
+            href={`/properties/${selectedProperty.slug || selectedProperty.id}`}
             className="inline-flex items-center justify-center gap-2 bg-[#121212] text-white px-5 py-2.5 rounded-full text-xs font-medium hover:bg-[#333333] transition-all self-start sm:self-auto shadow"
           >
             <span>Xem Đầy Đủ Chi Tiết & Mặt Bằng</span>
@@ -162,7 +202,6 @@ export default function Experience3DClient() {
           </p>
         </div>
 
-        {/* Nhúng component Carousel3DGallery */}
         <div className="rounded-3xl sm:rounded-4xl overflow-hidden border border-black/5 shadow-xl">
           <Carousel3DGallery />
         </div>

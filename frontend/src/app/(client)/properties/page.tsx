@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState, useMemo, Suspense, useRef } from 'react';
+import React, { useState, useMemo, useEffect, Suspense, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { PROPERTIES } from '@/data/properties';
 import { CATEGORIES } from '@/data/categories';
 import { LOCATIONS } from '@/data/locations';
+import { propertyApi, ApiError } from '@/lib/api';
+import { Property } from '@/types/property';
 import PropertyCard from '@/components/client/properties/PropertyCard';
-import { Search, RotateCcw, Building2, Sparkles } from 'lucide-react';
+import { Search, RotateCcw, Building2, Sparkles, Loader2, AlertCircle } from 'lucide-react';
 import {
   Pagination,
   PaginationContent,
@@ -21,50 +22,78 @@ const ITEMS_PER_PAGE = 6;
 
 function PropertiesContent() {
   const searchParams = useSearchParams();
-  const initialCategory = searchParams.get('category') || 'Tất cả';
+  const urlCategory = searchParams.get('category') || 'Tất cả';
 
-  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
+  const [selectedCategory, setSelectedCategory] = useState<string>(urlCategory);
   const [selectedLocation, setSelectedLocation] = useState<string>('Tất cả vị trí');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [debouncedSearch, setDebouncedSearch] = useState<string>('');
   const [priceSort, setPriceSort] = useState<'all' | 'asc' | 'desc'>('all');
   const [currentPage, setCurrentPage] = useState<number>(1);
+
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [totalItems, setTotalItems] = useState<number>(0);
+  const [totalPages, setTotalPages] = useState<number>(1);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState<number>(0);
+
   const listTopRef = useRef<HTMLDivElement>(null);
 
-  // Lọc và sắp xếp danh sách bất động sản theo tiêu chí người dùng
-  const filteredProperties = useMemo(() => {
-    return PROPERTIES.filter((p) => {
-      // Lọc theo danh mục
-      const matchesCategory =
-        selectedCategory === 'Tất cả' || p.category === selectedCategory;
+  // Đồng bộ category khi query string thay đổi
+  useEffect(() => {
+    setSelectedCategory(urlCategory);
+    setCurrentPage(1);
+  }, [urlCategory]);
 
-      // Lọc theo vị trí địa lý / thành phố
-      const matchesLocation =
-        selectedLocation === 'Tất cả vị trí' || p.city === selectedLocation;
+  // Debounce từ khóa tìm kiếm để giảm số request tới API
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
-      // Tìm kiếm theo từ khóa
-      const query = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !query ||
-        p.title.toLowerCase().includes(query) ||
-        p.subtitle.toLowerCase().includes(query) ||
-        p.location.toLowerCase().includes(query) ||
-        p.address.toLowerCase().includes(query);
+  // Gọi Backend API GET /api/properties theo bộ lọc & phân trang
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoading(true);
+    setErrorMessage(null);
 
-      return matchesCategory && matchesLocation && matchesSearch;
-    }).sort((a, b) => {
-      if (priceSort === 'asc') return a.rawPrice - b.rawPrice;
-      if (priceSort === 'desc') return b.rawPrice - a.rawPrice;
-      return 0;
-    });
-  }, [selectedCategory, selectedLocation, searchQuery, priceSort]);
+    propertyApi
+      .getAll({
+        category: selectedCategory !== 'Tất cả' ? selectedCategory : undefined,
+        city: selectedLocation !== 'Tất cả vị trí' ? selectedLocation : undefined,
+        search: debouncedSearch || undefined,
+        sort: priceSort === 'all' ? 'default' : priceSort,
+        page: currentPage,
+        limit: ITEMS_PER_PAGE,
+      })
+      .then((result) => {
+        if (cancelled) return;
+        setProperties(result.items);
+        setTotalItems(result.total);
+        setTotalPages(Math.max(1, result.totalPages));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setErrorMessage(
+          err instanceof ApiError
+            ? err.message
+            : 'Không thể tải danh sách bất động sản từ máy chủ.'
+        );
+        setProperties([]);
+        setTotalItems(0);
+        setTotalPages(1);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
 
-  // Tính toán số trang và danh sách phân trang (6 cái / trang)
-  const totalPages = Math.ceil(filteredProperties.length / ITEMS_PER_PAGE);
-
-  const paginatedProperties = useMemo(() => {
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredProperties.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredProperties, currentPage]);
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCategory, selectedLocation, debouncedSearch, priceSort, currentPage, reloadKey]);
 
   const handleCategoryChange = (category: string) => {
     setSelectedCategory(category);
@@ -86,11 +115,11 @@ function PropertiesContent() {
     setCurrentPage(1);
   };
 
-  // Đặt lại toàn bộ bộ lọc về trạng thái ban đầu
   const handleResetFilters = () => {
     setSelectedCategory('Tất cả');
     setSelectedLocation('Tất cả vị trí');
     setSearchQuery('');
+    setDebouncedSearch('');
     setPriceSort('all');
     setCurrentPage(1);
   };
@@ -111,13 +140,22 @@ function PropertiesContent() {
       return [1, 2, 3, 4, 'ellipsis', totalPages] as (number | 'ellipsis')[];
     }
     if (currentPage >= totalPages - 2) {
-      return [1, 'ellipsis', totalPages - 3, totalPages - 2, totalPages - 1, totalPages] as (number | 'ellipsis')[];
+      return [1, 'ellipsis', totalPages - 3, totalPages - 2, totalPages - 1, totalPages] as (
+        | number
+        | 'ellipsis'
+      )[];
     }
-    return [1, 'ellipsis', currentPage - 1, currentPage, currentPage + 1, 'ellipsis', totalPages] as (number | 'ellipsis')[];
+    return [1, 'ellipsis', currentPage - 1, currentPage, currentPage + 1, 'ellipsis', totalPages] as (
+      | number
+      | 'ellipsis'
+    )[];
   }, [currentPage, totalPages]);
 
   return (
-    <div ref={listTopRef} className="py-8 sm:py-12 lg:py-14 px-4 sm:px-6 lg:px-12 max-w-7xl mx-auto space-y-6 sm:space-y-10">
+    <div
+      ref={listTopRef}
+      className="py-8 sm:py-12 lg:py-14 px-4 sm:px-6 lg:px-12 max-w-7xl mx-auto space-y-6 sm:space-y-10"
+    >
       {/* Tiêu đề trang & Giới thiệu */}
       <div className="text-center max-w-3xl mx-auto space-y-3 sm:space-y-4">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#b8864a]/10 border border-[#8c5a1e]/30 text-[#8c5a1e] text-[10px] sm:text-xs font-semibold uppercase tracking-[2px]">
@@ -134,9 +172,7 @@ function PropertiesContent() {
 
       {/* Thanh tìm kiếm & Bộ lọc */}
       <div className="bg-white p-4 sm:p-8 rounded-[20px] sm:rounded-[28px] border border-black/5 shadow-lg space-y-4 sm:space-y-6">
-        {/* Tìm kiếm theo từ khóa & Chọn khu vực */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-center">
-          {/* Ô nhập từ khóa tìm kiếm */}
           <div className="md:col-span-6 relative">
             <Search className="w-4 h-4 text-[#7a7a7a] absolute left-4 top-1/2 -translate-y-1/2" />
             <input
@@ -148,7 +184,6 @@ function PropertiesContent() {
             />
           </div>
 
-          {/* Lựa chọn thành phố / vị trí */}
           <div className="md:col-span-3">
             <select
               value={selectedLocation}
@@ -163,7 +198,6 @@ function PropertiesContent() {
             </select>
           </div>
 
-          {/* Sắp xếp theo mức giá */}
           <div className="md:col-span-3">
             <select
               value={priceSort}
@@ -177,7 +211,7 @@ function PropertiesContent() {
           </div>
         </div>
 
-        {/* Các nút bấm chọn nhanh danh mục (Hỗ trợ lướt cuộn ngang mượt mà trên di động) */}
+        {/* Các nút bấm chọn nhanh danh mục */}
         <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none pt-2 border-t border-black/5 -mx-2 px-2 sm:mx-0 sm:px-0">
           {CATEGORIES.map((category) => {
             const isSelected = selectedCategory === category;
@@ -185,7 +219,7 @@ function PropertiesContent() {
               <button
                 key={category}
                 onClick={() => handleCategoryChange(category)}
-                className={`whitespace-nowrap px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-medium transition-all shrink-0 ${
+                className={`whitespace-nowrap px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-medium transition-all shrink-0 cursor-pointer ${
                   isSelected
                     ? 'bg-[#121212] text-white shadow-md'
                     : 'bg-[#F8F7F3] text-[#5c5c5c] hover:text-[#121212] hover:bg-[#EFECE5]'
@@ -197,15 +231,15 @@ function PropertiesContent() {
           })}
         </div>
 
-        {/* Thống kê số lượng kết quả và nút hoàn tác */}
+        {/* Thống kê số lượng kết quả và nút đặt lại */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#7a7a7a] pt-1">
           <span>
             Hiển thị{' '}
             <strong>
-              {filteredProperties.length > 0 ? (currentPage - 1) * ITEMS_PER_PAGE + 1 : 0} -{' '}
-              {Math.min(currentPage * ITEMS_PER_PAGE, filteredProperties.length)}
+              {totalItems > 0 ? (currentPage - 1) * ITEMS_PER_PAGE + 1 : 0} -{' '}
+              {Math.min(currentPage * ITEMS_PER_PAGE, totalItems)}
             </strong>{' '}
-            trong tổng số <strong>{filteredProperties.length}</strong> bất động sản phù hợp
+            trong tổng số <strong>{totalItems}</strong> bất động sản phù hợp
           </span>
 
           {(selectedCategory !== 'Tất cả' ||
@@ -214,7 +248,7 @@ function PropertiesContent() {
             priceSort !== 'all') && (
             <button
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1 text-[#8c5a1e] hover:underline font-medium"
+              className="inline-flex items-center gap-1 text-[#8c5a1e] hover:underline font-medium cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" /> Đặt lại bộ lọc
             </button>
@@ -222,16 +256,36 @@ function PropertiesContent() {
         </div>
       </div>
 
-      {/* Lưới danh sách các bất động sản */}
-      {paginatedProperties.length > 0 ? (
+      {/* Trạng thái tải dữ liệu / Lỗi / Danh sách bất động sản */}
+      {isLoading ? (
+        <div className="py-16 flex flex-col items-center justify-center gap-3 text-sm text-[#7a7a7a]">
+          <Loader2 className="w-8 h-8 animate-spin text-[#b8864a]" />
+          <span>Đang tải danh mục bất động sản...</span>
+        </div>
+      ) : errorMessage ? (
+        <div className="text-center py-12 sm:py-16 bg-white rounded-3xl border border-red-200 p-6 sm:p-8 space-y-4">
+          <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
+          <h3 className="font-serif text-xl font-bold text-[#121212]">
+            Không thể tải dữ liệu
+          </h3>
+          <p className="text-xs sm:text-sm text-[#7a7a7a] max-w-md mx-auto">
+            {errorMessage}
+          </p>
+          <button
+            onClick={() => setReloadKey((k) => k + 1)}
+            className="inline-flex items-center gap-2 bg-[#121212] text-white px-5 py-2.5 rounded-full text-xs font-medium hover:bg-[#333333] transition-all cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" /> Thử lại
+          </button>
+        </div>
+      ) : properties.length > 0 ? (
         <div className="space-y-10">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8">
-            {paginatedProperties.map((property) => (
+            {properties.map((property) => (
               <PropertyCard key={property.id} property={property} />
             ))}
           </div>
 
-          {/* Phân trang (Pagination) */}
           {totalPages > 1 && (
             <div className="pt-4 border-t border-black/5">
               <Pagination>
@@ -282,7 +336,7 @@ function PropertiesContent() {
           </p>
           <button
             onClick={handleResetFilters}
-            className="inline-flex items-center gap-2 bg-[#121212] text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-full text-xs font-medium hover:bg-[#333333] transition-all"
+            className="inline-flex items-center gap-2 bg-[#121212] text-white px-5 sm:px-6 py-2.5 sm:py-3 rounded-full text-xs font-medium hover:bg-[#333333] transition-all cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" /> Xem lại toàn bộ dự án
           </button>
@@ -297,7 +351,13 @@ function PropertiesContent() {
  */
 export default function PropertiesPage() {
   return (
-    <Suspense fallback={<div className="py-20 text-center text-sm text-[#7a7a7a]">Đang tải danh mục...</div>}>
+    <Suspense
+      fallback={
+        <div className="py-20 text-center text-sm text-[#7a7a7a]">
+          Đang tải danh mục...
+        </div>
+      }
+    >
       <PropertiesContent />
     </Suspense>
   );

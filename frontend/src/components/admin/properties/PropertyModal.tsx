@@ -30,7 +30,7 @@ import {
 interface PropertyModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (property: Partial<Property>) => void;
+  onSave: (property: Partial<Property>) => Promise<boolean | void> | boolean | void;
   initialData?: Property | null;
 }
 
@@ -136,7 +136,7 @@ function PropertyModalForm({
 }: {
   initialData?: Property | null;
   onClose: () => void;
-  onSave: (property: Partial<Property>) => void;
+  onSave: (property: Partial<Property>) => Promise<boolean | void> | boolean | void;
 }) {
   const [activeTab, setActiveTab] = useState<TabType>('basic');
   const [formData, setFormData] = useState<Partial<Property>>(() => {
@@ -329,10 +329,12 @@ function PropertyModalForm({
     }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(formData);
-    onClose();
+    const ok = await onSave(formData);
+    if (ok !== false) {
+      onClose();
+    }
   };
 
   const categories = CATEGORIES.filter((c) => c !== 'Tất cả') as PropertyCategory[];

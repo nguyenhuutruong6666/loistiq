@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { PROPERTIES } from '@/data/properties';
+import { propertyApi } from '@/lib/api';
+import { Property } from '@/types/property';
 import { MapPin, Maximize2, BedDouble, ArrowUpRight, Sparkles, ArrowRight } from 'lucide-react';
 
 if (typeof window !== 'undefined') {
@@ -14,6 +16,27 @@ if (typeof window !== 'undefined') {
 
 const BentoGridSection: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [featured, setFeatured] = useState<Property[]>(PROPERTIES.slice(0, 4));
+  const [totalCount, setTotalCount] = useState<number>(PROPERTIES.length);
+
+  useEffect(() => {
+    let cancelled = false;
+    propertyApi
+      .getAll({ limit: 4 })
+      .then((res) => {
+        if (cancelled) return;
+        setTotalCount(res.total);
+        if (res.items.length >= 4) {
+          setFeatured(res.items.slice(0, 4));
+        }
+      })
+      .catch(() => {
+        // Giữ dữ liệu fallback nếu backend chưa chạy
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useGSAP(
     () => {
@@ -34,10 +57,10 @@ const BentoGridSection: React.FC = () => {
     { scope: containerRef }
   );
 
-  const grandVilla = PROPERTIES[0];
-  const zenithPenthouse = PROPERTIES[1];
-  const pineHill = PROPERTIES[2];
-  const marinaSky = PROPERTIES[3];
+  const grandVilla = featured[0] || PROPERTIES[0];
+  const zenithPenthouse = featured[1] || PROPERTIES[1];
+  const pineHill = featured[2] || PROPERTIES[2];
+  const marinaSky = featured[3] || PROPERTIES[3];
 
   return (
     <section
@@ -63,7 +86,7 @@ const BentoGridSection: React.FC = () => {
             href="/properties"
             className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#121212] hover:text-[#b8864a] transition-colors group self-start md:self-end pb-1 border-b border-[#121212]/30"
           >
-            <span>Khám phá toàn bộ 25+ dinh thự</span>
+            <span>Khám phá toàn bộ {totalCount}+ dinh thự</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </Link>
         </div>
@@ -72,7 +95,7 @@ const BentoGridSection: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 auto-rows-85 sm:auto-rows-95 lg:auto-rows-105">
           {/* Ô số 1: Dinh thự biển lớn (chiếm 2 cột trên desktop) */}
           <div className="bento-card-item md:col-span-2 group relative rounded-3xl sm:rounded-[28px] overflow-hidden bg-[#121212] shadow-xl border border-black/5">
-            <Link href={`/properties/${grandVilla.id}`} className="block w-full h-full">
+            <Link href={`/properties/${grandVilla.slug || grandVilla.id}`} className="block w-full h-full">
               {/* Nhãn trạng thái */}
               <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20 bg-white/90 backdrop-blur-md text-[#121212] px-3.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider shadow-md">
                 {grandVilla.status}
@@ -123,7 +146,7 @@ const BentoGridSection: React.FC = () => {
 
           {/* Ô số 2: Penthouse (chiếm 1 cột) */}
           <div className="bento-card-item md:col-span-1 group relative rounded-3xl sm:rounded-[28px] overflow-hidden bg-[#121212] shadow-xl border border-black/5">
-            <Link href={`/properties/${zenithPenthouse.id}`} className="block w-full h-full">
+            <Link href={`/properties/${zenithPenthouse.slug || zenithPenthouse.id}`} className="block w-full h-full">
               <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20 bg-white/90 backdrop-blur-md text-[#121212] px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider shadow-md">
                 {zenithPenthouse.category}
               </div>
@@ -150,7 +173,7 @@ const BentoGridSection: React.FC = () => {
 
           {/* Ô số 3: Biệt thự đồi thông (chiếm 1 cột) */}
           <div className="bento-card-item md:col-span-1 group relative rounded-3xl sm:rounded-[28px] overflow-hidden bg-[#121212] shadow-xl border border-black/5">
-            <Link href={`/properties/${pineHill.id}`} className="block w-full h-full">
+            <Link href={`/properties/${pineHill.slug || pineHill.id}`} className="block w-full h-full">
               <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20 bg-white/90 backdrop-blur-md text-[#121212] px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider shadow-md">
                 {pineHill.category}
               </div>
@@ -177,7 +200,7 @@ const BentoGridSection: React.FC = () => {
 
           {/* Ô số 4: Sky Villa rộng (chiếm 2 cột trên desktop) */}
           <div className="bento-card-item md:col-span-2 group relative rounded-3xl sm:rounded-[28px] overflow-hidden bg-[#121212] shadow-xl border border-black/5">
-            <Link href={`/properties/${marinaSky.id}`} className="block w-full h-full">
+            <Link href={`/properties/${marinaSky.slug || marinaSky.id}`} className="block w-full h-full">
               <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20 bg-white/90 backdrop-blur-md text-[#121212] px-3.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider shadow-md">
                 Gói Nội Thất Ý
               </div>

@@ -14,27 +14,53 @@ import {
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useToast } from '@/context/ToastContext';
+import { leadApi, ApiError } from '@/lib/api';
 
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { showToast } = useToast();
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
     email: '',
     categoryInterest: 'Dinh Thự Ven Biển',
-    budget: 'Trên 100 Tỷ VNĐ',
+    budget: '80 - 150 Tỷ VNĐ',
     message: '',
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-    showToast({
-      type: 'success',
-      title: 'Tiếp nhận yêu cầu thành công!',
-      description: `Cảm ơn Quý khách ${formData.name}. Chuyên viên LOISTIQ sẽ liên hệ lại trong thời gian sớm nhất.`,
-    });
+    setIsSubmitting(true);
+    try {
+      const res = await leadApi.create({
+        name: formData.name.trim(),
+        phone: formData.phone.trim(),
+        email: formData.email.trim(),
+        categoryInterest: formData.categoryInterest,
+        budget: formData.budget,
+        message: formData.message.trim(),
+      });
+      setSubmitted(true);
+      showToast({
+        type: 'success',
+        title: 'Tiếp nhận yêu cầu thành công!',
+        description:
+          res.message ||
+          `Cảm ơn Quý khách ${formData.name}. Chuyên viên LOISTIQ sẽ liên hệ lại trong thời gian sớm nhất.`,
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Gửi yêu cầu thất bại',
+        description:
+          err instanceof ApiError
+            ? err.message
+            : 'Không thể gửi yêu cầu tư vấn. Vui lòng thử lại sau.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const showrooms = [
@@ -160,10 +186,11 @@ export default function ContactPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
                   <label className="block text-[#333333] font-semibold mb-1 sm:mb-2">
-                    Email
+                    Email *
                   </label>
                   <input
                     type="email"
+                    required
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="example@vip.com"
@@ -220,10 +247,11 @@ export default function ContactPage() {
 
               <button
                 type="submit"
-                className="w-full bg-[#121212] text-white py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-semibold text-xs sm:text-sm hover:bg-[#8c5a1e] transition-colors flex items-center justify-center gap-2 shadow-lg"
+                disabled={isSubmitting}
+                className="w-full bg-[#121212] text-white py-3.5 sm:py-4 rounded-xl sm:rounded-2xl font-semibold text-xs sm:text-sm hover:bg-[#8c5a1e] transition-colors flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-50"
               >
                 <Send className="w-4 h-4 text-[#d4a366]" />
-                <span>Gửi Yêu Cầu Bảo Mật</span>
+                <span>{isSubmitting ? 'Đang gửi yêu cầu...' : 'Gửi Yêu Cầu Bảo Mật'}</span>
               </button>
 
               <div className="flex items-center gap-2 text-[10px] sm:text-[11px] text-[#7a7a7a] justify-center pt-1 sm:pt-2">

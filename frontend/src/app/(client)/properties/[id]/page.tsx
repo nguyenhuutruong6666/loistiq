@@ -1,23 +1,28 @@
 import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { PROPERTIES } from '@/data/properties';
+import { propertyApi } from '@/lib/api';
+import { Property } from '@/types/property';
 import PropertyCard from '@/components/client/properties/PropertyCard';
 import { MapPin, Sparkles } from 'lucide-react';
 import PropertyDetailClient from './PropertyDetailClient';
 
-export async function generateStaticParams() {
-  return PROPERTIES.map((property) => ({
-    id: property.id,
-  }));
+export const dynamic = 'force-dynamic';
+
+async function fetchPropertySafe(idOrSlug: string): Promise<Property | null> {
+  try {
+    return await propertyApi.getByIdOrSlug(idOrSlug);
+  } catch {
+    return null;
+  }
 }
 
 /**
- * Tự động tạo metadata SEO cho từng trang chi tiết bất động sản
+ * Tự động tạo metadata SEO cho từng trang chi tiết bất động sản từ Backend API
  */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const property = PROPERTIES.find((p) => p.id === id);
+  const property = await fetchPropertySafe(id);
 
   if (!property) {
     return {
@@ -37,7 +42,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 /**
- * Trang chi tiết bất động sản (Server Component)
+ * Trang chi tiết bất động sản (Server Component lấy dữ liệu trực tiếp từ Backend API)
  */
 export default async function PropertyDetailPage({
   params,
@@ -45,14 +50,38 @@ export default async function PropertyDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const property = PROPERTIES.find((p) => p.id === id);
+  const property = await fetchPropertySafe(id);
 
   if (!property) {
     notFound();
   }
 
-  // Danh sách bất động sản liên quan (loại trừ bất động sản hiện tại)
-  const relatedProperties = PROPERTIES.filter((p) => p.id !== property.id).slice(0, 3);
+  // Lấy danh sách bất động sản liên quan cùng phân khúc từ Backend API
+  let relatedProperties: Property[] = [];
+  try {
+    const sameCategory = await propertyApi.getAll({
+      category: property.category,
+      limit: 4,
+    });
+    relatedProperties = sameCategory.items
+      .filter((p) => p.id !== property.id)
+      .slice(0, 3);
+
+    if (relatedProperties.length < 3) {
+      const fallback = await propertyApi.getAll({ limit: 6 });
+      for (const item of fallback.items) {
+        if (
+          item.id !== property.id &&
+          !relatedProperties.some((r) => r.id === item.id)
+        ) {
+          relatedProperties.push(item);
+          if (relatedProperties.length >= 3) break;
+        }
+      }
+    }
+  } catch {
+    relatedProperties = [];
+  }
 
   return (
     <div className="min-h-screen bg-[#F8F7F3] py-6 sm:py-10">
@@ -96,30 +125,32 @@ export default async function PropertyDetailPage({
         <PropertyDetailClient property={property} />
 
         {/* Bộ sưu tập liên quan cùng phân khúc */}
-        <div className="pt-10 sm:pt-16 border-t border-black/10 space-y-6 sm:space-y-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
-            <div>
-              <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-widest text-[#8c5a1e] block mb-1">
-                Gợi Ý Dành Cho Bạn
-              </span>
-              <h2 className="font-serif text-xl sm:text-3xl font-bold text-[#121212]">
-                Các Tuyệt Tác Cùng Phân Khúc
-              </h2>
+        {relatedProperties.length > 0 && (
+          <div className="pt-10 sm:pt-16 border-t border-black/10 space-y-6 sm:space-y-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+              <div>
+                <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-widest text-[#8c5a1e] block mb-1">
+                  Gợi Ý Dành Cho Bạn
+                </span>
+                <h2 className="font-serif text-xl sm:text-3xl font-bold text-[#121212]">
+                  Các Tuyệt Tác Cùng Phân Khúc
+                </h2>
+              </div>
+              <Link
+                href="/properties"
+                className="text-xs sm:text-sm font-semibold text-[#121212] hover:text-[#b8864a] transition-colors"
+              >
+                Xem tất cả bộ sưu tập →
+              </Link>
             </div>
-            <Link
-              href="/properties"
-              className="text-xs sm:text-sm font-semibold text-[#121212] hover:text-[#b8864a] transition-colors"
-            >
-              Xem tất cả bộ sưu tập →
-            </Link>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8">
-            {relatedProperties.map((relProperty) => (
-              <PropertyCard key={relProperty.id} property={relProperty} />
-            ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8">
+              {relatedProperties.map((relProperty) => (
+                <PropertyCard key={relProperty.id} property={relProperty} />
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

@@ -13,6 +13,18 @@ const notFoundHandler = (req, res, next) => {
 const errorHandler = (err, req, res, next) => {
   console.error('🔥 [Server Error]:', err);
 
+  // Ánh xạ các mã lỗi phổ biến của Prisma sang HTTP status phù hợp
+  if (err && err.code === 'P2002') {
+    const fields = Array.isArray(err.meta?.target) ? err.meta.target.join(', ') : 'dữ liệu';
+    return errorResponse(res, `Giá trị trùng lặp (${fields}) đã tồn tại trên hệ thống.`, 409);
+  }
+  if (err && err.code === 'P2023') {
+    return errorResponse(res, 'Định dạng mã định danh (ID) không hợp lệ.', 400);
+  }
+  if (err && err.code === 'P2025') {
+    return errorResponse(res, 'Không tìm thấy bản ghi tương ứng trên hệ thống.', 404);
+  }
+
   const statusCode = err.statusCode || 500;
   const message = err.message || 'Máy chủ đang gặp sự cố nội bộ. Vui lòng thử lại sau.';
 

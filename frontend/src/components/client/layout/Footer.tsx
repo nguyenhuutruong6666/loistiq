@@ -6,12 +6,14 @@ import Image from 'next/image';
 import { Mail, Phone, MapPin, ArrowRight } from 'lucide-react';
 import { FOOTER_COLLECTION_LINKS } from '@/data/navigation';
 import { useToast } from '@/context/ToastContext';
+import { newsletterApi, ApiError } from '@/lib/api';
 
 const Footer: React.FC = () => {
   const [email, setEmail] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { showToast } = useToast();
 
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !email.includes('@')) {
       showToast({
@@ -22,12 +24,29 @@ const Footer: React.FC = () => {
       return;
     }
 
-    showToast({
-      type: 'success',
-      title: 'Đăng ký nhận tin thành công!',
-      description: 'Bản tin VIP và tạp chí LOISTIQ sẽ sớm được gửi tới email của Quý khách.',
-    });
-    setEmail('');
+    setIsSubmitting(true);
+    try {
+      const res = await newsletterApi.subscribe(email.trim());
+      showToast({
+        type: 'success',
+        title: 'Đăng ký nhận tin thành công!',
+        description:
+          res.message ||
+          'Bản tin VIP và tạp chí LOISTIQ sẽ sớm được gửi tới email của Quý khách.',
+      });
+      setEmail('');
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Đăng ký thất bại',
+        description:
+          err instanceof ApiError
+            ? err.message
+            : 'Không thể gửi yêu cầu đăng ký. Vui lòng thử lại sau.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
   return (
     <footer className="bg-[#EBE7DF] text-[#121212] border-t border-black/5 pt-12 sm:pt-14 pb-8 sm:pb-10">
@@ -134,8 +153,9 @@ const Footer: React.FC = () => {
                 />
                 <button
                   type="submit"
+                  disabled={isSubmitting}
                   aria-label="Đăng ký nhận tin"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[#121212] text-white flex items-center justify-center hover:bg-[#b8864a] transition-colors cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[#121212] text-white flex items-center justify-center hover:bg-[#b8864a] transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>

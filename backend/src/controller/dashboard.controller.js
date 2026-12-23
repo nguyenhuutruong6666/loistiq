@@ -4,26 +4,30 @@ const { successResponse } = require('../utils/apiResponse');
 const asyncHandler = require('../utils/asyncHandler');
 
 /**
- * Thống kê tổng hợp Dashboard Quản trị (KPIs, Biểu đồ, Phân bổ danh mục)
+ * Thống kê tổng hợp Dashboard Quản trị (KPIs, Biểu đồ, Phân bổ danh mục & thành phố)
  * GET /api/dashboard/stats
  */
 const getDashboardStats = asyncHandler(async (req, res) => {
   const [
     totalProperties,
     exclusiveProperties,
+    valuationAgg,
     totalLeads,
     newLeads,
     totalSubscribers,
     recentActivities,
     recentLeads,
     categoryDistribution,
+    cityDistribution,
+    adminAccounts,
   ] = await Promise.all([
     prisma.property.count(),
     prisma.property.count({ where: { status: 'Độc quyền' } }),
+    prisma.property.aggregate({ _sum: { rawPrice: true } }),
     prisma.vIPLead.count(),
     prisma.vIPLead.count({ where: { status: 'Mới tiếp nhận' } }),
     prisma.newsletterSubscriber.count(),
-    ActivityModel.findRecent(10),
+    ActivityModel.findRecent(15),
     prisma.vIPLead.findMany({
       orderBy: { createdAt: 'desc' },
       take: 5,
@@ -33,7 +37,24 @@ const getDashboardStats = asyncHandler(async (req, res) => {
       _count: { id: true },
       _sum: { rawPrice: true },
     }),
+    prisma.property.groupBy({
+      by: ['city'],
+      _count: { id: true },
+      _sum: { rawPrice: true },
+    }),
+    prisma.adminUser.findMany({
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        avatar: true,
+      },
+      orderBy: { createdAt: 'asc' },
+    }),
   ]);
+
+  const totalValuation = valuationAgg._sum.rawPrice || 0;
 
   // Biểu đồ tăng trưởng mẫu theo tháng
   const monthlyChartData = [
@@ -52,18 +73,32 @@ const getDashboardStats = asyncHandler(async (req, res) => {
       kpi: {
         totalProperties,
         exclusiveProperties,
+        totalValuation,
         totalLeads,
         newLeads,
         totalSubscribers,
+        totalAdmins: adminAccounts.length,
       },
       monthlyChartData,
-      categoryDistribution: categoryDistribution.map((item) => ({
-        category: item.category,
-        count: item._count.id,
-        valuation: `${item._sum.rawPrice || 0} Tỷ`,
-      })),
+      categoryDistribution: categoryDistribution
+        .map((item) => ({
+          name: item.category,
+          category: item.category,
+          count: item._count.id,
+          valuation: item._sum.rawPrice || 0,
+        }))
+        .sort((a, b) => b.count - a.count),
+      cityDistribution: cityDistribution
+        .map((item) => ({
+          name: item.city,
+          city: item.city,
+          count: item._count.id,
+          valuation: item._sum.rawPrice || 0,
+        }))
+        .sort((a, b) => b.count - a.count),
       recentActivities,
       recentLeads,
+      adminAccounts,
     },
     'Lấy số liệu thống kê Dashboard thành công.'
   );

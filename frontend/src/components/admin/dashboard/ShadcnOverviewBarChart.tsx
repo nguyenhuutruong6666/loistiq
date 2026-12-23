@@ -26,8 +26,26 @@ const MONTHLY_OVERVIEW_DATA = [
   { name: 'Thg 12', total: 4100, count: 20 },
 ];
 
-export default function ShadcnOverviewBarChart() {
+interface ShadcnOverviewBarChartProps {
+  data?: {
+    month: string;
+    views: number;
+    inquiries: number;
+    deals: number;
+  }[];
+}
+
+export default function ShadcnOverviewBarChart({ data }: ShadcnOverviewBarChartProps) {
   const isMounted = useIsMounted();
+
+  const chartData =
+    data && data.length > 0
+      ? data.map((item) => ({
+          name: item.month,
+          total: item.deals,
+          count: item.inquiries,
+        }))
+      : MONTHLY_OVERVIEW_DATA;
 
   return (
     <div className="col-span-1 lg:col-span-4 rounded-xl border border-black/10 bg-white p-6 shadow-xs">
@@ -43,7 +61,7 @@ export default function ShadcnOverviewBarChart() {
       <div className="h-87.5 w-full pt-4">
         {isMounted ? (
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={MONTHLY_OVERVIEW_DATA} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
+            <BarChart data={chartData} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
               <XAxis
                 dataKey="name"
                 stroke="#888888"
