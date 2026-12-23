@@ -388,3 +388,80 @@ export const dashboardApi = {
     return res.data;
   },
 };
+
+export interface UploadedImageResult {
+  url: string;
+  publicId: string;
+  width?: number;
+  height?: number;
+  format?: string;
+}
+
+async function uploadFormData<T>(
+  endpoint: string,
+  formData: FormData
+): Promise<ApiEnvelope<T>> {
+  const token = getStoredToken();
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(endpoint), {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+  } catch {
+    throw new ApiError(
+      'Không thể kết nối đến máy chủ upload ảnh. Vui lòng kiểm tra backend.',
+      0
+    );
+  }
+
+  let payload: ApiEnvelope<T> | null = null;
+  try {
+    payload = (await response.json()) as ApiEnvelope<T>;
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok || !payload?.success) {
+    if (response.status === 401) {
+      clearAuthOnUnauthorized();
+    }
+    throw new ApiError(
+      payload?.message || `Upload ảnh thất bại (HTTP ${response.status}).`,
+      response.status,
+      payload?.errors
+    );
+  }
+
+  return payload;
+}
+
+export const uploadApi = {
+  async uploadImage(file: File, folder = 'properties') {
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('folder', folder);
+    return uploadFormData<UploadedImageResult>('/upload/image', formData);
+  },
+
+  async uploadImages(files: File[], folder = 'properties') {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('images', file));
+    formData.append('folder', folder);
+    return uploadFormData<UploadedImageResult[]>('/upload/images', formData);
+  },
+
+  async deleteImage(publicId: string) {
+    return apiRequest<unknown>('/upload/image', {
+      method: 'DELETE',
+      auth: true,
+      body: { publicId },
+    });
+  },
+};

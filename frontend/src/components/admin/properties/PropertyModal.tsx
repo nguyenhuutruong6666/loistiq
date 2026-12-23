@@ -25,7 +25,11 @@ import {
   Trash2,
   Box,
   Compass,
+  Upload,
+  Loader2,
 } from 'lucide-react';
+import { uploadApi, ApiError } from '@/lib/api';
+import { useToast } from '@/context/ToastContext';
 
 interface PropertyModalProps {
   isOpen: boolean;
@@ -139,6 +143,67 @@ function PropertyModalForm({
   onSave: (property: Partial<Property>) => Promise<boolean | void> | boolean | void;
 }) {
   const [activeTab, setActiveTab] = useState<TabType>('basic');
+  const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+  const { showToast } = useToast();
+
+  const handleUploadSingle = async (
+    file: File | undefined,
+    folder: string,
+    key: string,
+    onSuccess: (url: string) => void
+  ) => {
+    if (!file) return;
+    setUploadingKey(key);
+    try {
+      const res = await uploadApi.uploadImage(file, folder);
+      onSuccess(res.data.url);
+      showToast({
+        type: 'success',
+        title: 'Tải ảnh lên Cloudinary thành công!',
+        description: 'Đường dẫn ảnh đã được cập nhật tự động.',
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Tải ảnh thất bại',
+        description:
+          err instanceof ApiError
+            ? err.message
+            : 'Không thể tải ảnh lên Cloudinary. Vui lòng thử lại.',
+      });
+    } finally {
+      setUploadingKey(null);
+    }
+  };
+
+  const handleUploadGalleryFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploadingKey('gallery');
+    try {
+      const res = await uploadApi.uploadImages(Array.from(files), 'properties/gallery');
+      const urls = res.data.map((item) => item.url);
+      setFormData((prev) => ({
+        ...prev,
+        galleryImages: [...(prev.galleryImages || []).filter(Boolean), ...urls],
+      }));
+      showToast({
+        type: 'success',
+        title: 'Tải bộ sưu tập thành công!',
+        description: `Đã tải ${urls.length} ảnh lên Cloudinary.`,
+      });
+    } catch (err) {
+      showToast({
+        type: 'error',
+        title: 'Tải ảnh thất bại',
+        description:
+          err instanceof ApiError
+            ? err.message
+            : 'Không thể tải bộ sưu tập ảnh lên Cloudinary.',
+      });
+    } finally {
+      setUploadingKey(null);
+    }
+  };
   const [formData, setFormData] = useState<Partial<Property>>(() => {
     if (initialData) {
       return {
@@ -656,16 +721,39 @@ function PropertyModalForm({
             <div className="space-y-6 animate-in fade-in-50 duration-200">
               {/* Hero Image */}
               <div className="bg-white p-5 rounded-2xl border border-black/5 space-y-3">
-                <label className="block text-xs font-bold text-[#121212]">
-                  Ảnh Bìa Chính (Hero Image URL 4K) *
-                </label>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <label className="block text-xs font-bold text-[#121212]">
+                    Ảnh Bìa Chính (Hero Image URL 4K) *
+                  </label>
+                  <label className="px-3 py-1.5 rounded-lg bg-[#121212] hover:bg-[#b8864a] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                    {uploadingKey === 'hero' ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5" />
+                    )}
+                    <span>{uploadingKey === 'hero' ? 'Đang tải...' : 'Tải ảnh lên Cloudinary'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingKey !== null}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        handleUploadSingle(file, 'properties/hero', 'hero', (url) =>
+                          setFormData((prev) => ({ ...prev, heroImage: url }))
+                        );
+                      }}
+                    />
+                  </label>
+                </div>
                 <div className="flex flex-col sm:flex-row gap-4">
                   <input
                     type="url"
                     required
                     value={formData.heroImage || ''}
                     onChange={(e) => setFormData({ ...formData, heroImage: e.target.value })}
-                    placeholder="https://images.unsplash.com/photo-..."
+                    placeholder="https://res.cloudinary.com/..."
                     className="flex-1 bg-[#F8F7F3] border border-black/10 rounded-xl py-2.5 px-3.5 text-xs text-[#121212] focus:outline-none focus:border-[#b8864a]"
                   />
                   {formData.heroImage && (
@@ -678,19 +766,41 @@ function PropertyModalForm({
 
               {/* Gallery Images */}
               <div className="bg-white p-5 rounded-2xl border border-black/5 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div>
                     <h3 className="text-xs font-bold text-[#121212]">Bộ Sưu Tập Ảnh Chi Tiết (Gallery Images)</h3>
                     <p className="text-[11px] text-[#777]">Các góc nhìn kiến trúc, nội thất phòng khách, phòng ngủ master</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleAddGalleryImage}
-                    className="px-3 py-1.5 rounded-lg bg-[#b8864a]/15 text-[#8c5a1e] hover:bg-[#b8864a]/25 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Thêm URL Ảnh</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <label className="px-3 py-1.5 rounded-lg bg-[#121212] hover:bg-[#b8864a] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                      {uploadingKey === 'gallery' ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="w-3.5 h-3.5" />
+                      )}
+                      <span>{uploadingKey === 'gallery' ? 'Đang tải...' : 'Tải nhiều ảnh'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        disabled={uploadingKey !== null}
+                        onChange={(e) => {
+                          const files = e.target.files;
+                          handleUploadGalleryFiles(files);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={handleAddGalleryImage}
+                      className="px-3 py-1.5 rounded-lg bg-[#b8864a]/15 text-[#8c5a1e] hover:bg-[#b8864a]/25 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Thêm URL Ảnh</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-3">
@@ -1031,9 +1141,30 @@ function PropertyModalForm({
                             type="url"
                             value={fp.image}
                             onChange={(e) => handleUpdateFloorPlan(idx, 'image', e.target.value)}
-                            placeholder="https://images.unsplash.com/..."
+                            placeholder="https://res.cloudinary.com/..."
                             className="flex-1 bg-[#F8F7F3] border border-black/10 rounded-xl py-2 px-3 text-xs text-[#121212]"
                           />
+                          <label className="px-3 py-2 rounded-xl bg-[#121212] hover:bg-[#b8864a] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0">
+                            {uploadingKey === `fp-${idx}` ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Upload className="w-3.5 h-3.5" />
+                            )}
+                            <span>Tải ảnh</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              disabled={uploadingKey !== null}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                e.target.value = '';
+                                handleUploadSingle(file, 'properties/floorplans', `fp-${idx}`, (url) =>
+                                  handleUpdateFloorPlan(idx, 'image', url)
+                                );
+                              }}
+                            />
+                          </label>
                           {fp.image && (
                             <div className="w-16 h-10 rounded-lg overflow-hidden bg-black/5 shrink-0 border border-black/10">
                               <img src={fp.image} alt={fp.name} className="w-full h-full object-cover" />
@@ -1123,7 +1254,7 @@ function PropertyModalForm({
 
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-[#333] mb-1">URL Ảnh Chân Dung KTS *</label>
-                    <div className="flex gap-3">
+                    <div className="flex gap-3 items-center">
                       <input
                         type="url"
                         required
@@ -1134,9 +1265,33 @@ function PropertyModalForm({
                             architect: { ...(formData.architect || DEFAULT_ARCHITECT), avatar: e.target.value },
                           })
                         }
-                        placeholder="https://images.unsplash.com/..."
+                        placeholder="https://res.cloudinary.com/..."
                         className="flex-1 bg-[#F8F7F3] border border-black/10 rounded-xl py-2.5 px-3.5 text-xs text-[#121212] focus:outline-none focus:border-[#b8864a]"
                       />
+                      <label className="px-3 py-2.5 rounded-xl bg-[#121212] hover:bg-[#b8864a] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0">
+                        {uploadingKey === 'architect' ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="w-3.5 h-3.5" />
+                        )}
+                        <span>Tải ảnh</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          disabled={uploadingKey !== null}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            handleUploadSingle(file, 'properties/architects', 'architect', (url) =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                architect: { ...(prev.architect || DEFAULT_ARCHITECT), avatar: url },
+                              }))
+                            );
+                          }}
+                        />
+                      </label>
                       {formData.architect?.avatar && (
                         <div className="w-11 h-11 rounded-full overflow-hidden bg-black/10 shrink-0 border border-black/10">
                           <img
