@@ -17,6 +17,13 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/components/ui/pagination';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 const ITEMS_PER_PAGE = 6;
 
@@ -192,29 +199,34 @@ function PropertiesContent() {
           </div>
 
           <div className="md:col-span-3">
-            <select
-              value={selectedLocation}
-              onChange={(e) => handleLocationChange(e.target.value)}
-              className="w-full bg-[#F8F7F3] border border-black/10 rounded-full py-2.5 sm:py-3 px-4 text-xs sm:text-sm text-[#121212] focus:outline-none focus:border-[#b8864a] focus:bg-white"
-            >
-              {LOCATIONS.map((loc) => (
-                <option key={loc} value={loc}>
-                  {loc}
-                </option>
-              ))}
-            </select>
+            <Select value={selectedLocation} onValueChange={handleLocationChange}>
+              <SelectTrigger className="rounded-full h-10 sm:h-11 px-4 text-xs sm:text-sm">
+                <SelectValue placeholder="Chọn vị trí" />
+              </SelectTrigger>
+              <SelectContent>
+                {LOCATIONS.map((loc) => (
+                  <SelectItem key={loc} value={loc}>
+                    {loc}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="md:col-span-3">
-            <select
+            <Select
               value={priceSort}
-              onChange={(e) => handleSortChange(e.target.value as 'all' | 'asc' | 'desc')}
-              className="w-full bg-[#F8F7F3] border border-black/10 rounded-full py-2.5 sm:py-3 px-4 text-xs sm:text-sm text-[#121212] focus:outline-none focus:border-[#b8864a] focus:bg-white"
+              onValueChange={(val) => handleSortChange(val as 'all' | 'asc' | 'desc')}
             >
-              <option value="all">Sắp xếp: Mặc định</option>
-              <option value="asc">Giá: Thấp đến cao</option>
-              <option value="desc">Giá: Cao đến thấp</option>
-            </select>
+              <SelectTrigger className="rounded-full h-10 sm:h-11 px-4 text-xs sm:text-sm">
+                <SelectValue placeholder="Sắp xếp mức giá" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Sắp xếp: Mặc định</SelectItem>
+                <SelectItem value="asc">Giá: Thấp đến cao</SelectItem>
+                <SelectItem value="desc">Giá: Cao đến thấp</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 

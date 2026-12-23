@@ -14,6 +14,24 @@ import {
   Loader2,
   RotateCcw,
 } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination';
+
+const LEADS_PER_PAGE = 6;
 
 const STATUS_TABS: Array<'Tất cả' | VIPLeadStatus> = [
   'Tất cả',
@@ -43,6 +61,7 @@ export default function AdminContactsPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [activeTab, setActiveTab] = useState<'Tất cả' | VIPLeadStatus>('Tất cả');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const { showToast } = useToast();
 
@@ -92,6 +111,33 @@ export default function AdminContactsPage() {
     });
   }, [leads, activeTab, searchQuery]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredLeads.length / LEADS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  const paginatedLeads = useMemo(() => {
+    const start = (safePage - 1) * LEADS_PER_PAGE;
+    return filteredLeads.slice(start, start + LEADS_PER_PAGE);
+  }, [filteredLeads, safePage]);
+
+  const pageNumbers = useMemo(() => {
+    if (totalPages <= 5) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    if (safePage <= 3) {
+      return [1, 2, 3, 4, 'ellipsis', totalPages] as (number | 'ellipsis')[];
+    }
+    if (safePage >= totalPages - 2) {
+      return [1, 'ellipsis', totalPages - 3, totalPages - 2, totalPages - 1, totalPages] as (
+        | number
+        | 'ellipsis'
+      )[];
+    }
+    return [1, 'ellipsis', safePage - 1, safePage, safePage + 1, 'ellipsis', totalPages] as (
+      | number
+      | 'ellipsis'
+    )[];
+  }, [safePage, totalPages]);
+
   const handleStatusChange = async (id: string, newStatus: VIPLeadStatus) => {
     setUpdatingId(id);
     try {
@@ -140,7 +186,10 @@ export default function AdminContactsPage() {
                 return (
                   <button
                     key={tab}
-                    onClick={() => setActiveTab(tab)}
+                    onClick={() => {
+                      setActiveTab(tab);
+                      setCurrentPage(1);
+                    }}
                     className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                       activeTab === tab
                         ? 'bg-[#121212] text-white shadow-xs'
@@ -167,7 +216,10 @@ export default function AdminContactsPage() {
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setCurrentPage(1);
+                  }}
                   placeholder="Tìm theo tên, SĐT, email..."
                   className="w-full bg-[#F8F7F3] border border-black/10 rounded-xl py-2 pl-9 pr-4 text-xs text-[#121212] focus:outline-none focus:border-[#b8864a] focus:bg-white transition-colors"
                 />
@@ -204,7 +256,7 @@ export default function AdminContactsPage() {
             <>
               {/* Lead Cards List */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                {filteredLeads.map((lead) => (
+                {paginatedLeads.map((lead) => (
                   <div
                     key={lead.id}
                     className="bg-white rounded-3xl border border-black/5 p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-300 space-y-4 flex flex-col justify-between"
@@ -223,31 +275,35 @@ export default function AdminContactsPage() {
                         </div>
                       </div>
 
-                      <select
+                      <Select
                         value={lead.status}
                         disabled={updatingId === lead.id}
-                        onChange={(e) =>
-                          handleStatusChange(
-                            lead.id,
-                            e.target.value as VIPLeadStatus
-                          )
+                        onValueChange={(val) =>
+                          handleStatusChange(lead.id, val as VIPLeadStatus)
                         }
-                        className={`text-xs font-semibold px-3 py-1.5 rounded-full border border-black/10 focus:outline-none cursor-pointer disabled:opacity-50 ${
-                          lead.status === 'Mới tiếp nhận'
-                            ? 'bg-amber-100 text-amber-800'
-                            : lead.status === 'Đã hẹn ngày xem'
-                            ? 'bg-blue-100 text-blue-800'
-                            : lead.status === 'Thành công'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-gray-100 text-gray-700'
-                        }`}
                       >
-                        <option value="Mới tiếp nhận">Mới tiếp nhận</option>
-                        <option value="Đã liên hệ">Đã liên hệ</option>
-                        <option value="Đã hẹn ngày xem">Đã hẹn ngày xem</option>
-                        <option value="Thành công">Thành công</option>
-                        <option value="Đã hủy">Đã hủy</option>
-                      </select>
+                        <SelectTrigger
+                          size="sm"
+                          className={`w-40 rounded-full font-semibold border border-black/10 ${
+                            lead.status === 'Mới tiếp nhận'
+                              ? 'bg-amber-100 text-amber-800 hover:bg-amber-200/80'
+                              : lead.status === 'Đã hẹn ngày xem'
+                              ? 'bg-blue-100 text-blue-800 hover:bg-blue-200/80'
+                              : lead.status === 'Thành công'
+                              ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200/80'
+                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200/80'
+                          }`}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Mới tiếp nhận">Mới tiếp nhận</SelectItem>
+                          <SelectItem value="Đã liên hệ">Đã liên hệ</SelectItem>
+                          <SelectItem value="Đã hẹn ngày xem">Đã hẹn ngày xem</SelectItem>
+                          <SelectItem value="Thành công">Thành công</SelectItem>
+                          <SelectItem value="Đã hủy">Đã hủy</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
 
                     {/* Details */}
@@ -305,6 +361,54 @@ export default function AdminContactsPage() {
                   </div>
                 ))}
               </div>
+
+              {filteredLeads.length > 0 && totalPages > 1 && (
+                <div className="bg-white p-4 rounded-2xl border border-black/5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="text-xs text-[#7a7a7a]">
+                    Hiển thị{' '}
+                    <strong className="text-[#121212]">
+                      {(safePage - 1) * LEADS_PER_PAGE + 1} -{' '}
+                      {Math.min(safePage * LEADS_PER_PAGE, filteredLeads.length)}
+                    </strong>{' '}
+                    trong tổng số <strong className="text-[#121212]">{filteredLeads.length}</strong> yêu cầu tư vấn
+                  </div>
+
+                  <Pagination className="mx-0 w-auto justify-end">
+                    <PaginationContent>
+                      <PaginationItem>
+                        <PaginationPrevious
+                          onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                          disabled={safePage === 1}
+                        />
+                      </PaginationItem>
+
+                      {pageNumbers.map((page, idx) =>
+                        page === 'ellipsis' ? (
+                          <PaginationItem key={`ellipsis-${idx}`}>
+                            <PaginationEllipsis />
+                          </PaginationItem>
+                        ) : (
+                          <PaginationItem key={page}>
+                            <PaginationLink
+                              isActive={safePage === page}
+                              onClick={() => setCurrentPage(page)}
+                            >
+                              {page}
+                            </PaginationLink>
+                          </PaginationItem>
+                        )
+                      )}
+
+                      <PaginationItem>
+                        <PaginationNext
+                          onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                          disabled={safePage === totalPages}
+                        />
+                      </PaginationItem>
+                    </PaginationContent>
+                  </Pagination>
+                </div>
+              )}
 
               {filteredLeads.length === 0 && (
                 <div className="py-16 text-center text-xs text-[#7a7a7a] space-y-2 bg-white rounded-3xl border border-black/5">

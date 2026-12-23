@@ -29,6 +29,13 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/components/ui/pagination';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -314,29 +321,35 @@ export default function AdminPropertiesPage() {
                 <Search className="w-4 h-4 text-[#7a7a7a] absolute left-3 top-1/2 -translate-y-1/2" />
               </div>
 
-              <select
-                value={selectedCategory}
-                onChange={(e) => handleCategoryChange(e.target.value)}
-                className="w-full sm:w-auto bg-[#F8F7F3] border border-black/10 rounded-xl py-2 px-3 text-xs text-[#121212] focus:outline-none focus:border-[#b8864a] focus:bg-white"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              <div className="w-full sm:w-48">
+                <Select value={selectedCategory} onValueChange={handleCategoryChange}>
+                  <SelectTrigger className="h-9 rounded-xl text-xs">
+                    <SelectValue placeholder="Danh mục" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CATEGORIES.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {c}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-              <select
-                value={selectedStatus}
-                onChange={(e) => handleStatusChange(e.target.value)}
-                className="w-full sm:w-auto bg-[#F8F7F3] border border-black/10 rounded-xl py-2 px-3 text-xs text-[#121212] focus:outline-none focus:border-[#b8864a] focus:bg-white"
-              >
-                <option value="Tất cả">Tất cả trạng thái</option>
-                <option value="Đang mở bán">Đang mở bán</option>
-                <option value="Độc quyền">Độc quyền</option>
-                <option value="Sắp ra mắt">Sắp ra mắt</option>
-                <option value="Đã bàn giao">Đã bàn giao</option>
-              </select>
+              <div className="w-full sm:w-44">
+                <Select value={selectedStatus} onValueChange={handleStatusChange}>
+                  <SelectTrigger className="h-9 rounded-xl text-xs">
+                    <SelectValue placeholder="Trạng thái" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Tất cả">Tất cả trạng thái</SelectItem>
+                    <SelectItem value="Đang mở bán">Đang mở bán</SelectItem>
+                    <SelectItem value="Độc quyền">Độc quyền</SelectItem>
+                    <SelectItem value="Sắp ra mắt">Sắp ra mắt</SelectItem>
+                    <SelectItem value="Đã bàn giao">Đã bàn giao</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <button
@@ -421,29 +434,33 @@ export default function AdminPropertiesPage() {
                           </td>
 
                           <td className="py-4 px-4">
-                            <select
+                            <Select
                               value={item.status}
-                              onChange={(e) =>
-                                handleChangeStatus(
-                                  item.id,
-                                  e.target.value as PropertyStatus
-                                )
+                              onValueChange={(val) =>
+                                handleChangeStatus(item.id, val as PropertyStatus)
                               }
-                              className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border border-black/10 focus:outline-none cursor-pointer ${
-                                item.status === 'Độc quyền'
-                                  ? 'bg-[#b8864a] text-white'
-                                  : item.status === 'Đang mở bán'
-                                  ? 'bg-emerald-50 text-emerald-700'
-                                  : item.status === 'Sắp ra mắt'
-                                  ? 'bg-amber-50 text-amber-700'
-                                  : 'bg-gray-100 text-gray-700'
-                              }`}
                             >
-                              <option value="Đang mở bán">Đang mở bán</option>
-                              <option value="Độc quyền">Độc quyền</option>
-                              <option value="Sắp ra mắt">Sắp ra mắt</option>
-                              <option value="Đã bàn giao">Đã bàn giao</option>
-                            </select>
+                              <SelectTrigger
+                                size="sm"
+                                className={`w-34 rounded-full font-semibold border border-black/10 ${
+                                  item.status === 'Độc quyền'
+                                    ? 'bg-[#b8864a] text-white hover:bg-[#9c6f38]'
+                                    : item.status === 'Đang mở bán'
+                                    ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                    : item.status === 'Sắp ra mắt'
+                                    ? 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                }`}
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="Đang mở bán">Đang mở bán</SelectItem>
+                                <SelectItem value="Độc quyền">Độc quyền</SelectItem>
+                                <SelectItem value="Sắp ra mắt">Sắp ra mắt</SelectItem>
+                                <SelectItem value="Đã bàn giao">Đã bàn giao</SelectItem>
+                              </SelectContent>
+                            </Select>
                           </td>
 
                           <td className="py-4 pr-6 pl-4 text-right">

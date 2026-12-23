@@ -30,6 +30,13 @@ import {
 } from 'lucide-react';
 import { uploadApi, ApiError } from '@/lib/api';
 import { useToast } from '@/context/ToastContext';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 interface PropertyModalProps {
   isOpen: boolean;
@@ -543,19 +550,23 @@ function PropertyModalForm({
                   <label className="block text-xs font-semibold text-[#333] mb-1.5">
                     Danh Mục Bất Động Sản *
                   </label>
-                  <select
+                  <Select
                     value={formData.category}
-                    onChange={(e) =>
-                      setFormData({ ...formData, category: e.target.value as PropertyCategory })
+                    onValueChange={(val) =>
+                      setFormData({ ...formData, category: val as PropertyCategory })
                     }
-                    className="w-full bg-white border border-black/10 rounded-xl py-2.5 px-3.5 text-xs text-[#121212] focus:outline-none focus:border-[#b8864a]"
                   >
-                    {categories.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="bg-white h-10">
+                      <SelectValue placeholder="Chọn danh mục" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map((cat) => (
+                        <SelectItem key={cat} value={cat}>
+                          {cat}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div>
@@ -576,36 +587,44 @@ function PropertyModalForm({
                   <label className="block text-xs font-semibold text-[#333] mb-1.5">
                     Trạng Thái Niêm Yết *
                   </label>
-                  <select
+                  <Select
                     value={formData.status}
-                    onChange={(e) =>
-                      setFormData({ ...formData, status: e.target.value as PropertyStatus })
+                    onValueChange={(val) =>
+                      setFormData({ ...formData, status: val as PropertyStatus })
                     }
-                    className="w-full bg-white border border-black/10 rounded-xl py-2.5 px-3.5 text-xs text-[#121212] focus:outline-none focus:border-[#b8864a]"
                   >
-                    {STATUS_OPTIONS.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="bg-white h-10">
+                      <SelectValue placeholder="Chọn trạng thái" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_OPTIONS.map((st) => (
+                        <SelectItem key={st} value={st}>
+                          {st}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-[#333] mb-1.5">
                     Tỉnh / Thành Phố *
                   </label>
-                  <select
+                  <Select
                     value={formData.city || 'Phú Quốc'}
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    className="w-full bg-white border border-black/10 rounded-xl py-2.5 px-3.5 text-xs text-[#121212] focus:outline-none focus:border-[#b8864a]"
+                    onValueChange={(val) => setFormData({ ...formData, city: val })}
                   >
-                    {cities.map((city) => (
-                      <option key={city} value={city}>
-                        {city}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="bg-white h-10">
+                      <SelectValue placeholder="Chọn tỉnh / thành phố" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {cities.map((city) => (
+                        <SelectItem key={city} value={city}>
+                          {city}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div>
@@ -720,18 +739,22 @@ function PropertyModalForm({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <label className="text-xs font-medium text-[#666]">Kiểu Bento Grid:</label>
-                    <select
+                    <label className="text-xs font-medium text-[#666] shrink-0">Kiểu Bento Grid:</label>
+                    <Select
                       value={formData.bentoSize || 'small'}
-                      onChange={(e) =>
-                        setFormData({ ...formData, bentoSize: e.target.value as PropertyBentoSize })
+                      onValueChange={(val) =>
+                        setFormData({ ...formData, bentoSize: val as PropertyBentoSize })
                       }
-                      className="bg-[#F8F7F3] border border-black/10 rounded-lg py-1 px-2 text-xs font-medium"
                     >
-                      <option value="large">Large (Lớn)</option>
-                      <option value="wide">Wide (Rộng ngang)</option>
-                      <option value="small">Small (Vừa)</option>
-                    </select>
+                      <SelectTrigger size="sm" className="w-36 rounded-lg">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="large">Large (Lớn)</SelectItem>
+                        <SelectItem value="wide">Wide (Rộng ngang)</SelectItem>
+                        <SelectItem value="small">Small (Vừa)</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
               </div>
@@ -997,17 +1020,21 @@ function PropertyModalForm({
                   {(formData.features || []).map((feat, idx) => (
                     <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-[#F8F7F3] p-2.5 rounded-xl border border-black/5 items-center">
                       <div className="sm:col-span-3">
-                        <select
+                        <Select
                           value={feat.icon || 'Maximize'}
-                          onChange={(e) => handleUpdateFeature(idx, 'icon', e.target.value)}
-                          className="w-full bg-white border border-black/10 rounded-lg py-1.5 px-2 text-xs text-[#121212]"
+                          onValueChange={(val) => handleUpdateFeature(idx, 'icon', val)}
                         >
-                          {AVAILABLE_FEATURE_ICONS.map((iconName) => (
-                            <option key={iconName} value={iconName}>
-                              Icon: {iconName}
-                            </option>
-                          ))}
-                        </select>
+                          <SelectTrigger size="sm" className="bg-white rounded-lg">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {AVAILABLE_FEATURE_ICONS.map((iconName) => (
+                              <SelectItem key={iconName} value={iconName}>
+                                Icon: {iconName}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
 
                       <div className="sm:col-span-4">

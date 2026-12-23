@@ -3,28 +3,33 @@ import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
-export function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
+function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
   return (
     <nav
       role="navigation"
       aria-label="pagination"
+      data-slot="pagination"
       className={cn('mx-auto flex w-full justify-center', className)}
       {...props}
     />
   );
 }
 
-export function PaginationContent({ className, ...props }: React.ComponentProps<'ul'>) {
+function PaginationContent({
+  className,
+  ...props
+}: React.ComponentProps<'ul'>) {
   return (
     <ul
-      className={cn('flex flex-row items-center gap-1 sm:gap-1.5', className)}
+      data-slot="pagination-content"
+      className={cn('flex flex-row items-center gap-1', className)}
       {...props}
     />
   );
 }
 
-export function PaginationItem({ className, ...props }: React.ComponentProps<'li'>) {
-  return <li className={cn('', className)} {...props} />;
+function PaginationItem({ ...props }: React.ComponentProps<'li'>) {
+  return <li data-slot="pagination-item" {...props} />;
 }
 
 export interface PaginationLinkProps extends React.ComponentProps<'button'> {
@@ -33,10 +38,10 @@ export interface PaginationLinkProps extends React.ComponentProps<'button'> {
   size?: 'default' | 'sm' | 'lg' | 'icon';
 }
 
-export function PaginationLink({
+function PaginationLink({
   className,
   isActive,
-  size = 'default',
+  size = 'icon',
   href,
   children,
   disabled,
@@ -44,26 +49,33 @@ export function PaginationLink({
 }: PaginationLinkProps) {
   const sizeClasses =
     size === 'icon'
-      ? 'h-9 w-9 p-0'
+      ? 'h-9 w-9 p-0 text-xs sm:text-sm'
       : size === 'sm'
-      ? 'h-8 px-3 text-xs'
+      ? 'h-8 px-2.5 text-xs'
       : size === 'lg'
       ? 'h-10 px-4 text-sm'
-      : 'h-9 px-3.5 text-xs sm:text-sm';
+      : 'h-9 px-3 text-xs sm:text-sm';
 
   const baseClasses = cn(
-    'inline-flex items-center justify-center rounded-xl font-medium transition-all duration-200 cursor-pointer select-none',
+    'inline-flex items-center justify-center whitespace-nowrap rounded-lg font-medium transition-colors outline-none select-none cursor-pointer',
+    'focus-visible:ring-2 focus-visible:ring-[#18181b]/20',
     sizeClasses,
     isActive
-      ? 'bg-[#121212] text-white shadow-xs font-semibold hover:bg-[#222222]'
-      : 'bg-white text-[#5c5c5c] hover:text-[#121212] hover:bg-[#FAF7F2] border border-black/10',
-    disabled && 'opacity-40 pointer-events-none cursor-not-allowed bg-[#FAF7F2] text-[#999999] border-black/5',
+      ? 'border border-[#18181b] bg-[#18181b] text-white shadow-xs hover:bg-[#27272a]'
+      : 'border border-transparent bg-transparent text-[#52525b] hover:bg-[#f4f4f5] hover:text-[#09090b]',
+    disabled && 'pointer-events-none opacity-40 cursor-not-allowed',
     className
   );
 
   if (href && !disabled) {
     return (
-      <Link href={href} className={baseClasses} aria-current={isActive ? 'page' : undefined}>
+      <Link
+        href={href}
+        data-slot="pagination-link"
+        data-active={isActive}
+        aria-current={isActive ? 'page' : undefined}
+        className={baseClasses}
+      >
         {children}
       </Link>
     );
@@ -72,6 +84,8 @@ export function PaginationLink({
   return (
     <button
       type="button"
+      data-slot="pagination-link"
+      data-active={isActive}
       aria-current={isActive ? 'page' : undefined}
       disabled={disabled}
       className={baseClasses}
@@ -82,7 +96,7 @@ export function PaginationLink({
   );
 }
 
-export function PaginationPrevious({
+function PaginationPrevious({
   className,
   text = 'Trước',
   ...props
@@ -91,16 +105,16 @@ export function PaginationPrevious({
     <PaginationLink
       aria-label="Trang trước"
       size="default"
-      className={cn('gap-1 pl-2.5', className)}
+      className={cn('gap-1 px-2.5 sm:pl-2.5', className)}
       {...props}
     >
-      <ChevronLeft className="h-4 w-4" />
+      <ChevronLeft className="size-4" />
       <span className="hidden sm:inline">{text}</span>
     </PaginationLink>
   );
 }
 
-export function PaginationNext({
+function PaginationNext({
   className,
   text = 'Sau',
   ...props
@@ -109,27 +123,38 @@ export function PaginationNext({
     <PaginationLink
       aria-label="Trang tiếp theo"
       size="default"
-      className={cn('gap-1 pr-2.5', className)}
+      className={cn('gap-1 px-2.5 sm:pr-2.5', className)}
       {...props}
     >
       <span className="hidden sm:inline">{text}</span>
-      <ChevronRight className="h-4 w-4" />
+      <ChevronRight className="size-4" />
     </PaginationLink>
   );
 }
 
-export function PaginationEllipsis({
+function PaginationEllipsis({
   className,
   ...props
 }: React.ComponentProps<'span'>) {
   return (
     <span
       aria-hidden
-      className={cn('flex h-9 w-9 items-center justify-center text-[#7a7a7a]', className)}
+      data-slot="pagination-ellipsis"
+      className={cn('flex size-9 items-center justify-center text-[#71717a]', className)}
       {...props}
     >
-      <MoreHorizontal className="h-4 w-4" />
+      <MoreHorizontal className="size-4" />
       <span className="sr-only">Nhiều trang hơn</span>
     </span>
   );
 }
+
+export {
+  Pagination,
+  PaginationContent,
+  PaginationLink,
+  PaginationItem,
+  PaginationPrevious,
+  PaginationNext,
+  PaginationEllipsis,
+};

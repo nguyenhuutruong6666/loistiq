@@ -13,6 +13,13 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useToast } from '@/context/ToastContext';
 import { leadApi, ApiError } from '@/lib/api';
 
@@ -202,17 +209,21 @@ export default function ContactPage() {
                   <label className="block text-[#333333] font-semibold mb-1 sm:mb-2">
                     Phân Khúc Quan Tâm
                   </label>
-                  <select
+                  <Select
                     value={formData.categoryInterest}
-                    onChange={(e) => setFormData({ ...formData, categoryInterest: e.target.value })}
-                    className="w-full bg-[#F8F7F3] border border-black/10 rounded-xl sm:rounded-2xl py-3 px-3.5 sm:px-4 text-xs sm:text-sm text-[#121212] focus:outline-none focus:border-[#b8864a] focus:bg-white"
+                    onValueChange={(val) => setFormData({ ...formData, categoryInterest: val })}
                   >
-                    <option value="Dinh Thự Ven Biển">Dinh Thự Ven Biển</option>
-                    <option value="Penthouse Hoàng Gia">Penthouse Hoàng Gia</option>
-                    <option value="Sky Villa Đẳng Cấp">Sky Villa Đẳng Cấp</option>
-                    <option value="Biệt Thự Đồi Thông">Biệt Thự Đồi Thông</option>
-                    <option value="Dinh Thự Sinh Thái">Dinh Thự Sinh Thái</option>
-                  </select>
+                    <SelectTrigger className="h-11 rounded-xl sm:rounded-2xl px-3.5 sm:px-4 text-xs sm:text-sm">
+                      <SelectValue placeholder="Chọn phân khúc" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Dinh Thự Ven Biển">Dinh Thự Ven Biển</SelectItem>
+                      <SelectItem value="Penthouse Hoàng Gia">Penthouse Hoàng Gia</SelectItem>
+                      <SelectItem value="Sky Villa Đẳng Cấp">Sky Villa Đẳng Cấp</SelectItem>
+                      <SelectItem value="Biệt Thự Đồi Thông">Biệt Thự Đồi Thông</SelectItem>
+                      <SelectItem value="Dinh Thự Sinh Thái">Dinh Thự Sinh Thái</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -220,16 +231,20 @@ export default function ContactPage() {
                 <label className="block text-[#333333] font-semibold mb-1 sm:mb-2">
                   Ngân Sách Dự Kiến Đầu Tư
                 </label>
-                <select
+                <Select
                   value={formData.budget}
-                  onChange={(e) => setFormData({ ...formData, budget: e.target.value })}
-                  className="w-full bg-[#F8F7F3] border border-black/10 rounded-xl sm:rounded-2xl py-3 px-3.5 sm:px-4 text-xs sm:text-sm text-[#121212] focus:outline-none focus:border-[#b8864a] focus:bg-white"
+                  onValueChange={(val) => setFormData({ ...formData, budget: val })}
                 >
-                  <option value="50 - 80 Tỷ VNĐ">50 - 80 Tỷ VNĐ</option>
-                  <option value="80 - 150 Tỷ VNĐ">80 - 150 Tỷ VNĐ</option>
-                  <option value="Trên 150 Tỷ VNĐ">Trên 150 Tỷ VNĐ</option>
-                  <option value="Khác">Tùy biến dự án</option>
-                </select>
+                  <SelectTrigger className="h-11 rounded-xl sm:rounded-2xl px-3.5 sm:px-4 text-xs sm:text-sm">
+                    <SelectValue placeholder="Chọn ngân sách" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="50 - 80 Tỷ VNĐ">50 - 80 Tỷ VNĐ</SelectItem>
+                    <SelectItem value="80 - 150 Tỷ VNĐ">80 - 150 Tỷ VNĐ</SelectItem>
+                    <SelectItem value="Trên 150 Tỷ VNĐ">Trên 150 Tỷ VNĐ</SelectItem>
+                    <SelectItem value="Khác">Tùy biến dự án</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>
