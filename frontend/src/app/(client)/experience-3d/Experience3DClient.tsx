@@ -9,10 +9,9 @@ import {
   Rotate3d,
   Sparkles,
   ArrowUpRight,
-  Compass,
+  BedDouble,
   Eye,
   ShieldCheck,
-  Layers,
   Maximize2,
 } from 'lucide-react';
 import Carousel3DGallery from '@/components/client/home/Carousel3DGallery';
@@ -126,11 +125,11 @@ export default function Experience3DClient() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
           <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs text-[#5c5c5c]">
             <div className="flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-[#b8864a]" />
+              <Maximize2 className="w-4 h-4 text-[#b8864a]" />
               <span>{selectedProperty.area}</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <Compass className="w-4 h-4 text-[#b8864a]" />
+              <BedDouble className="w-4 h-4 text-[#b8864a]" />
               <span>{selectedProperty.bedrooms} Phòng ngủ Suites</span>
             </div>
             <div className="flex items-center gap-1.5">

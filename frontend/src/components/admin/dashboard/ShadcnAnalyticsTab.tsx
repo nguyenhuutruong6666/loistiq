@@ -12,7 +12,7 @@ import {
   CartesianGrid,
 } from 'recharts';
 import ShadcnMetricCard from './ShadcnMetricCard';
-import { Eye, Users, Compass, Clock } from 'lucide-react';
+import { Eye, Users, Rotate3d, Clock } from 'lucide-react';
 
 const WEEKLY_TRAFFIC_DATA = [
   { day: 'Thứ 2', visitors: 780, clicks: 560 },
@@ -47,7 +47,7 @@ export default function ShadcnAnalyticsTab() {
           title="Phiên Khảo Sát VR Tour"
           value="850"
           subtext="89% hoàn tất tour toàn cảnh"
-          icon={Compass}
+          icon={Rotate3d}
         />
         <ShadcnMetricCard
           title="Thời Gian Lưu Lại TB"

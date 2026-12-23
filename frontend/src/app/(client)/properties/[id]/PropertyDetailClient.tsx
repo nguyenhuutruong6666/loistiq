@@ -8,7 +8,8 @@ import {
   Maximize2,
   BedDouble,
   Bath,
-  Compass,
+  Calendar,
+  Lock,
   ShieldCheck,
   Building,
   CircleCheck,
@@ -321,7 +322,7 @@ export default function PropertyDetailClient({ property }: PropertyDetailClientP
 
               <div className="space-y-1">
                 <div className="flex items-center gap-1.5 text-xs text-[#7a7a7a]">
-                  <Compass className="w-3.5 h-3.5 text-[#b8864a]" /> Năm hoàn thiện
+                  <Calendar className="w-3.5 h-3.5 text-[#b8864a]" /> Năm hoàn thiện
                 </div>
                 <p className="font-serif text-base sm:text-lg font-bold text-[#121212]">{property.yearBuilt}</p>
               </div>
@@ -532,8 +533,9 @@ export default function PropertyDetailClient({ property }: PropertyDetailClientP
                   <span>{isSubmitting ? 'Đang gửi đăng ký...' : 'Xác Nhận Đặt Lịch Xem Nhà'}</span>
                 </button>
 
-                <p className="text-[10px] text-[#7a7a7a] text-center">
-                  🔒 Toàn bộ thông tin định danh và tài chính của Quý khách được mã hóa bảo mật tuyệt đối.
+                <p className="text-[10px] text-[#7a7a7a] flex items-center justify-center gap-1.5 text-center">
+                  <Lock className="w-3 h-3 text-[#8c5a1e] shrink-0" />
+                  <span>Toàn bộ thông tin định danh và tài chính của Quý khách được mã hóa bảo mật tuyệt đối.</span>
                 </p>
               </form>
             )}

@@ -3,10 +3,10 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import AdminHeader from '@/components/admin/layout/AdminHeader';
 import {
-  DollarSign,
+  Landmark,
+  MailCheck,
+  Building2,
   Users,
-  CreditCard,
-  Activity,
   Loader2,
   AlertCircle,
   RotateCcw,
@@ -242,25 +242,25 @@ export default function AdminDashboardPage() {
                       title="Tổng Định Giá Danh Mục"
                       value={`${totalValuation.toLocaleString('vi-VN')} Tỷ`}
                       subtext={`Từ ${totalProperties} bất động sản đang niêm yết`}
-                      icon={DollarSign}
+                      icon={Landmark}
                     />
                     <ShadcnMetricCard
                       title="Đăng Ký Bản Tin VIP"
                       value={`${stats?.kpi.totalSubscribers ?? 0}`}
                       subtext="Nhà đầu tư nhận tạp chí LOISTIQ"
-                      icon={Users}
+                      icon={MailCheck}
                     />
                     <ShadcnMetricCard
                       title="Bất Động Sản Độc Quyền"
                       value={`${stats?.kpi.exclusiveProperties ?? 0} / ${totalProperties}`}
                       subtext="Tài sản thuộc phân khúc Độc quyền"
-                      icon={CreditCard}
+                      icon={Building2}
                     />
                     <ShadcnMetricCard
                       title="Hồ Sơ VIP Đang Xử Lý"
                       value={`${stats?.kpi.totalLeads ?? 0}`}
                       subtext={`${stats?.kpi.newLeads ?? 0} hồ sơ mới tiếp nhận`}
-                      icon={Activity}
+                      icon={Users}
                     />
                   </div>
 

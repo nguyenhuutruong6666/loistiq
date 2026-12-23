@@ -18,8 +18,8 @@ import {
   Building2,
   Image as ImageIcon,
   FileText,
-  Layers,
-  Sparkle,
+  ListChecks,
+  LayoutGrid,
   UserCheck,
   Plus,
   Trash2,
@@ -466,8 +466,8 @@ function PropertyModalForm({
             { id: 'basic', label: 'Thông Tin Cơ Bản', icon: Building2 },
             { id: 'media', label: 'Hình Ảnh & 3D/VR', icon: ImageIcon },
             { id: 'content', label: 'Mô Tả & Điểm Nhấn', icon: FileText },
-            { id: 'features', label: 'Thông Số & Tiện Ích', icon: Layers },
-            { id: 'floorplans', label: 'Bản Vẽ Mặt Bằng', icon: Sparkle },
+            { id: 'features', label: 'Thông Số & Tiện Ích', icon: ListChecks },
+            { id: 'floorplans', label: 'Bản Vẽ Mặt Bằng', icon: LayoutGrid },
             { id: 'architect', label: 'Kiến Trúc Sư', icon: UserCheck },
           ].map((tab) => {
             const Icon = tab.icon;
