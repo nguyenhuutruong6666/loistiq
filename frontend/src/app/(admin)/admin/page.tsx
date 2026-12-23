@@ -62,31 +62,41 @@ export default function AdminDashboardPage() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  const loadDashboard = useCallback(async () => {
+  const loadDashboard = useCallback(() => {
     setIsLoading(true);
     setErrorMessage(null);
-    try {
-      const [statsRes, propertiesRes] = await Promise.all([
-        dashboardApi.getStats(),
-        propertyApi.getAll({ limit: 100 }),
-      ]);
-      setStats(statsRes);
-      setProperties(propertiesRes.items);
-    } catch (err) {
-      setErrorMessage(
-        err instanceof ApiError
-          ? err.message
-          : 'Không thể tải dữ liệu thống kê Dashboard từ máy chủ.'
-      );
-    } finally {
-      setIsLoading(false);
-    }
+    setReloadKey((k) => k + 1);
   }, []);
 
   useEffect(() => {
-    loadDashboard();
-  }, [loadDashboard]);
+    let cancelled = false;
+    Promise.all([
+      dashboardApi.getStats(),
+      propertyApi.getAll({ limit: 100 }),
+    ])
+      .then(([statsRes, propertiesRes]) => {
+        if (cancelled) return;
+        setStats(statsRes);
+        setProperties(propertiesRes.items);
+        setErrorMessage(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setErrorMessage(
+          err instanceof ApiError
+            ? err.message
+            : 'Không thể tải dữ liệu thống kê Dashboard từ máy chủ.'
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
   const totalProperties = stats?.kpi.totalProperties ?? properties.length;
   const totalValuation = stats?.kpi.totalValuation ?? 0;

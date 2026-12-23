@@ -28,12 +28,15 @@ html {
 body {
   overflow-x: hidden;
   min-height: 100vh;
-  selection-background-color: #b8864a;
-  selection-color: #ffffff;
   /* Ngăn overflow ngang trên mobile do padding âm GSAP */
   position: relative;
   width: 100%;
   max-width: 100vw;
+}
+
+::selection {
+  background-color: #b8864a;
+  color: #ffffff;
 }
 
 /* Tất cả phần tử con không được tràn ra ngoài viewport ngang */

@@ -54,7 +54,7 @@ const Navbar: React.FC = () => {
               <Link
                 key={link.name}
                 href={link.href}
-                className={`text-sm font-medium transition-colors relative py-1 hover:text-[#121212] ${
+                className={`group text-sm font-medium transition-colors relative py-1 hover:text-[#121212] ${
                   isActive ? 'text-[#121212] font-semibold' : 'text-[#5c5c5c]'
                 }`}
               >

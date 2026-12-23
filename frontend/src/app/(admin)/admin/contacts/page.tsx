@@ -40,31 +40,42 @@ export default function AdminContactsPage() {
   const [leads, setLeads] = useState<VIPLeadRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [activeTab, setActiveTab] = useState<'Tất cả' | VIPLeadStatus>('Tất cả');
   const [searchQuery, setSearchQuery] = useState('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const { showToast } = useToast();
 
-  const fetchLeads = useCallback(async () => {
+  const fetchLeads = useCallback(() => {
     setIsLoading(true);
     setErrorMessage(null);
-    try {
-      const res = await leadApi.getAll({ limit: 100 });
-      setLeads(res.items);
-    } catch (err) {
-      setErrorMessage(
-        err instanceof ApiError
-          ? err.message
-          : 'Không thể tải danh sách khách hàng VIP từ máy chủ.'
-      );
-    } finally {
-      setIsLoading(false);
-    }
+    setReloadKey((k) => k + 1);
   }, []);
 
   useEffect(() => {
-    fetchLeads();
-  }, [fetchLeads]);
+    let cancelled = false;
+    leadApi
+      .getAll({ limit: 100 })
+      .then((res) => {
+        if (cancelled) return;
+        setLeads(res.items);
+        setErrorMessage(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setErrorMessage(
+          err instanceof ApiError
+            ? err.message
+            : 'Không thể tải danh sách khách hàng VIP từ máy chủ.'
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
   const filteredLeads = useMemo(() => {
     return leads.filter((lead) => {

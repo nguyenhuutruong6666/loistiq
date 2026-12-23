@@ -24,6 +24,7 @@ function PropertiesContent() {
   const searchParams = useSearchParams();
   const urlCategory = searchParams.get('category') || 'Tất cả';
 
+  const [prevUrlCategory, setPrevUrlCategory] = useState<string>(urlCategory);
   const [selectedCategory, setSelectedCategory] = useState<string>(urlCategory);
   const [selectedLocation, setSelectedLocation] = useState<string>('Tất cả vị trí');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -40,11 +41,13 @@ function PropertiesContent() {
 
   const listTopRef = useRef<HTMLDivElement>(null);
 
-  // Đồng bộ category khi query string thay đổi
-  useEffect(() => {
+  // Đồng bộ category khi query string thay đổi (không gọi setState trong useEffect)
+  if (urlCategory !== prevUrlCategory) {
+    setPrevUrlCategory(urlCategory);
     setSelectedCategory(urlCategory);
     setCurrentPage(1);
-  }, [urlCategory]);
+    setIsLoading(true);
+  }
 
   // Debounce từ khóa tìm kiếm để giảm số request tới API
   useEffect(() => {
@@ -57,8 +60,6 @@ function PropertiesContent() {
   // Gọi Backend API GET /api/properties theo bộ lọc & phân trang
   useEffect(() => {
     let cancelled = false;
-    setIsLoading(true);
-    setErrorMessage(null);
 
     propertyApi
       .getAll({
@@ -74,6 +75,7 @@ function PropertiesContent() {
         setProperties(result.items);
         setTotalItems(result.total);
         setTotalPages(Math.max(1, result.totalPages));
+        setErrorMessage(null);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -98,11 +100,13 @@ function PropertiesContent() {
   const handleCategoryChange = (category: string) => {
     setSelectedCategory(category);
     setCurrentPage(1);
+    setIsLoading(true);
   };
 
   const handleLocationChange = (location: string) => {
     setSelectedLocation(location);
     setCurrentPage(1);
+    setIsLoading(true);
   };
 
   const handleSearchChange = (val: string) => {
@@ -113,6 +117,7 @@ function PropertiesContent() {
   const handleSortChange = (sort: 'all' | 'asc' | 'desc') => {
     setPriceSort(sort);
     setCurrentPage(1);
+    setIsLoading(true);
   };
 
   const handleResetFilters = () => {
@@ -122,10 +127,12 @@ function PropertiesContent() {
     setDebouncedSearch('');
     setPriceSort('all');
     setCurrentPage(1);
+    setIsLoading(true);
   };
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
+    setIsLoading(true);
     if (listTopRef.current) {
       listTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }

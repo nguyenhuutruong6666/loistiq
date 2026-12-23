@@ -396,6 +396,28 @@ function PropertyModalForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Kiểm tra các trường bắt buộc trên mọi tab (tránh bỏ sót do tab chưa render)
+    if (!formData.title?.trim() || !formData.price?.trim() || !formData.area?.trim() || !formData.location?.trim() || !formData.address?.trim()) {
+      setActiveTab('basic');
+      showToast({
+        type: 'error',
+        title: 'Thiếu thông tin cơ bản',
+        description: 'Vui lòng điền đầy đủ Tên dự án, Giá niêm yết, Diện tích, Khu vực và Địa chỉ.',
+      });
+      return;
+    }
+
+    if (!formData.heroImage?.trim()) {
+      setActiveTab('media');
+      showToast({
+        type: 'error',
+        title: 'Thiếu ảnh đại diện',
+        description: 'Vui lòng tải ảnh lên Cloudinary hoặc nhập URL ảnh bìa chính.',
+      });
+      return;
+    }
+
     const ok = await onSave(formData);
     if (ok !== false) {
       onClose();

@@ -44,6 +44,7 @@ export default function AdminPropertiesPage() {
   const [selectedCategory, setSelectedCategory] = useState('Tất cả');
   const [selectedStatus, setSelectedStatus] = useState('Tất cả');
   const [currentPage, setCurrentPage] = useState(1);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProperty, setEditingProperty] = useState<Property | null>(null);
@@ -67,34 +68,44 @@ export default function AdminPropertiesPage() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const fetchProperties = useCallback(async () => {
+  const fetchProperties = useCallback(() => {
     setIsLoading(true);
     setErrorMessage(null);
-    try {
-      const res = await propertyApi.getAll({
+    setReloadKey((k) => k + 1);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    propertyApi
+      .getAll({
         category: selectedCategory !== 'Tất cả' ? selectedCategory : undefined,
         status: selectedStatus !== 'Tất cả' ? selectedStatus : undefined,
         search: debouncedSearch || undefined,
         page: currentPage,
         limit: ITEMS_PER_PAGE,
+      })
+      .then((res) => {
+        if (cancelled) return;
+        setProperties(res.items);
+        setTotalItems(res.total);
+        setTotalPages(Math.max(1, res.totalPages));
+        setErrorMessage(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setErrorMessage(
+          err instanceof ApiError
+            ? err.message
+            : 'Không thể tải danh sách bất động sản từ máy chủ.'
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
       });
-      setProperties(res.items);
-      setTotalItems(res.total);
-      setTotalPages(Math.max(1, res.totalPages));
-    } catch (err) {
-      setErrorMessage(
-        err instanceof ApiError
-          ? err.message
-          : 'Không thể tải danh sách bất động sản từ máy chủ.'
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [selectedCategory, selectedStatus, debouncedSearch, currentPage]);
-
-  useEffect(() => {
-    fetchProperties();
-  }, [fetchProperties]);
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCategory, selectedStatus, debouncedSearch, currentPage, reloadKey]);
 
   const handleSearchChange = (val: string) => {
     setSearchQuery(val);
